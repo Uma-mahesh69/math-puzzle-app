@@ -1,0 +1,19 @@
+# Secrets and signing
+*.jks
+*.keystore
+key.properties
+local.properties
+.env
+.env.*
+google-services.json
+service-account*.json
+
+# Build output and tooling
+build/
+.dart_tool/
+.gradle/
+.idea/
+*.iml
+*.apk
+*.aab
+.claude/settings.local.json
