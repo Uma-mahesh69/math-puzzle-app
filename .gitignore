@@ -7,6 +7,7 @@ local.properties
 .env.*
 google-services.json
 service-account*.json
+assets/config/app_config.local.json
 
 # Build output and tooling
 build/

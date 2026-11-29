@@ -1,0 +1,31 @@
+name: mathgrid_daily
+description: "MathGrid Daily — Offline daily & unlimited procedural math grid puzzle game."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mathgrid_engine:
+    path: packages/mathgrid_engine
+  shared_preferences: 2.5.6
+  google_mobile_ads: 9.2.0
+  in_app_purchase: 3.3.1
+  firebase_core: 5.1.0
+  firebase_analytics: 13.0.1
+  firebase_crashlytics: 6.0.1
+  share_plus: 13.3.1
+  url_launcher: 6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/config/
