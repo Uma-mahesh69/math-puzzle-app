@@ -29,4 +29,5 @@ Last updated: 2026-12-01
 - **Human Actions:** Play Console account registration (`$25`), AdMob/Firebase setup, Privacy Policy review & hosting, upload keystore creation, Play Store screenshots/feature graphic, and 14-day closed testing track.
 ## GitHub sync
 
-- MindForge transformation changes are being prepared on a new feature branch from `main`; the founder authorized pushing this branch to GitHub.
+- MindForge transformation committed and pushed to `origin/mindforge-platform-transformation` at `191fba9` (`Add MindForge multi-game platform`), based on `main`.
+- Generated Flutter/Kotlin state and the unrelated untracked `install.cmd` were intentionally left out of the branch.
