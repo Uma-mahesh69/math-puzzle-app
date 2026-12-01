@@ -10,23 +10,47 @@ abstract class AnalyticsService {
 
   Future<void> logAppOpen({required bool isFirstOpen});
 
+  Future<void> logOnboardingComplete({required bool skipped});
+
   Future<void> logPuzzleStart({
+    required String gameId,
     required String puzzleType,
     required String difficulty,
     required String puzzleId,
   });
 
   Future<void> logPuzzleComplete({
+    required String gameId,
     required String puzzleId,
     required int solveTimeSeconds,
     required int hintsUsed,
     required String difficulty,
+    required int score,
+    required int stars,
   });
 
   Future<void> logPuzzleAbandon({
+    required String gameId,
     required String puzzleId,
     required int timeSpentSeconds,
     required int cellsFilled,
+  });
+
+  Future<void> logTriadComplete({
+    required String dateKey,
+    required int totalScore,
+    required int streak,
+  });
+
+  Future<void> logChallengeCreated({
+    required String gameId,
+    required String difficulty,
+  });
+
+  Future<void> logChallengeCompleted({
+    required String gameId,
+    required String difficulty,
+    required bool won,
   });
 
   Future<void> logHintRequested({
@@ -87,7 +111,6 @@ class FirebaseAnalyticsService implements AnalyticsService {
       };
       _enabled = true;
     } catch (e) {
-      // Gracefully fall back if google-services.json is absent in local builds.
       debugPrint('Firebase unavailable, continuing in local mode: $e');
       _enabled = false;
     }
@@ -97,9 +120,7 @@ class FirebaseAnalyticsService implements AnalyticsService {
     if (!_enabled || _analytics == null) return;
     try {
       await _analytics!.logEvent(name: name, parameters: params);
-    } catch (_) {
-      // Never allow analytics failure to interrupt gameplay.
-    }
+    } catch (_) {}
   }
 
   @override
@@ -109,12 +130,18 @@ class FirebaseAnalyticsService implements AnalyticsService {
       });
 
   @override
+  Future<void> logOnboardingComplete({required bool skipped}) =>
+      _log('onboarding_complete', {'skipped': skipped ? 1 : 0});
+
+  @override
   Future<void> logPuzzleStart({
+    required String gameId,
     required String puzzleType,
     required String difficulty,
     required String puzzleId,
   }) =>
       _log('puzzle_start', {
+        'game_id': gameId,
         'puzzle_type': puzzleType,
         'difficulty': difficulty,
         'puzzle_id': puzzleId,
@@ -122,28 +149,70 @@ class FirebaseAnalyticsService implements AnalyticsService {
 
   @override
   Future<void> logPuzzleComplete({
+    required String gameId,
     required String puzzleId,
     required int solveTimeSeconds,
     required int hintsUsed,
     required String difficulty,
+    required int score,
+    required int stars,
   }) =>
       _log('puzzle_complete', {
+        'game_id': gameId,
         'puzzle_id': puzzleId,
         'solve_time_seconds': solveTimeSeconds,
         'hints_used': hintsUsed,
         'difficulty': difficulty,
+        'score': score,
+        'stars': stars,
       });
 
   @override
   Future<void> logPuzzleAbandon({
+    required String gameId,
     required String puzzleId,
     required int timeSpentSeconds,
     required int cellsFilled,
   }) =>
       _log('puzzle_abandon', {
+        'game_id': gameId,
         'puzzle_id': puzzleId,
         'time_spent': timeSpentSeconds,
         'cells_filled': cellsFilled,
+      });
+
+  @override
+  Future<void> logTriadComplete({
+    required String dateKey,
+    required int totalScore,
+    required int streak,
+  }) =>
+      _log('triad_complete', {
+        'date_key': dateKey,
+        'total_score': totalScore,
+        'streak': streak,
+      });
+
+  @override
+  Future<void> logChallengeCreated({
+    required String gameId,
+    required String difficulty,
+  }) =>
+      _log('challenge_created', {
+        'game_id': gameId,
+        'difficulty': difficulty,
+      });
+
+  @override
+  Future<void> logChallengeCompleted({
+    required String gameId,
+    required String difficulty,
+    required bool won,
+  }) =>
+      _log('challenge_completed', {
+        'game_id': gameId,
+        'difficulty': difficulty,
+        'won': won ? 1 : 0,
       });
 
   @override

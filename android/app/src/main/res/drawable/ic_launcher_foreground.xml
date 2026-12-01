@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top-left cream tile (+) -->
+    <path
+        android:fillColor="#F7F6F2"
+        android:pathData="M28,26 H49 A2,2 0 0 1 51,28 V49 A2,2 0 0 1 49,51 H28 A2,2 0 0 1 26,49 V28 A2,2 0 0 1 28,26 Z" />
+    <path
+        android:fillColor="#141B24"
+        android:pathData="M36.5,31.5 H40.5 V36.5 H45.5 V40.5 H40.5 V45.5 H36.5 V40.5 H31.5 V36.5 H36.5 Z" />
+
+    <!-- Top-right cream tile (-) -->
+    <path
+        android:fillColor="#F7F6F2"
+        android:pathData="M59,26 H80 A2,2 0 0 1 82,28 V49 A2,2 0 0 1 80,51 H59 A2,2 0 0 1 57,49 V28 A2,2 0 0 1 59,26 Z" />
+    <path
+        android:fillColor="#141B24"
+        android:pathData="M62.5,36.5 H76.5 V40.5 H62.5 Z" />
+
+    <!-- Bottom-left cream tile (=) -->
+    <path
+        android:fillColor="#F7F6F2"
+        android:pathData="M28,57 H49 A2,2 0 0 1 51,59 V80 A2,2 0 0 1 49,82 H28 A2,2 0 0 1 26,80 V59 A2,2 0 0 1 28,57 Z" />
+    <path
+        android:fillColor="#141B24"
+        android:pathData="M31.5,64.5 H45.5 V68 H31.5 Z M31.5,71 H45.5 V74.5 H31.5 Z" />
+
+    <!-- Bottom-right amber solved tile (dot) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M59,57 H80 A2,2 0 0 1 82,59 V80 A2,2 0 0 1 80,82 H59 A2,2 0 0 1 57,80 V59 A2,2 0 0 1 59,57 Z" />
+    <path
+        android:fillColor="#F7F6F2"
+        android:pathData="M69.5,63.5 A6,6 0 1 0 69.5,75.5 A6,6 0 1 0 69.5,63.5 Z" />
+</vector>

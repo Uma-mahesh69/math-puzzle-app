@@ -1,3 +1,44 @@
+enum GameId {
+  mathGrid('mathgrid', 'GRD', 'MathGrid', SkillPillar.logic),
+  opsSprint('ops_sprint', 'SPR', 'Ops Sprint', SkillPillar.speed),
+  sequenceLab('sequence_lab', 'SEQ', 'Sequence Lab', SkillPillar.patterns),
+  echoGrid('echo_grid', 'ECH', 'Echo Grid', SkillPillar.memory);
+
+  const GameId(this.storageKey, this.shortCode, this.title, this.pillar);
+
+  final String storageKey;
+  final String shortCode;
+  final String title;
+  final SkillPillar pillar;
+
+  static GameId? fromStorageKey(String raw) {
+    for (final g in values) {
+      if (g.storageKey == raw) return g;
+    }
+    return null;
+  }
+
+  static GameId? fromShortCode(String raw) {
+    final upper = raw.toUpperCase();
+    for (final g in values) {
+      if (g.shortCode == upper) return g;
+    }
+    return null;
+  }
+}
+
+enum SkillPillar {
+  logic('logic', 'Logic'),
+  speed('speed', 'Speed'),
+  patterns('patterns', 'Patterns'),
+  memory('memory', 'Memory');
+
+  const SkillPillar(this.key, this.label);
+
+  final String key;
+  final String label;
+}
+
 enum Operator {
   add('+', '+'),
   sub('−', '-'),

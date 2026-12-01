@@ -20,24 +20,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _slides = [
     (
-      icon: Icons.grid_4x4,
-      title: 'Intersecting Equations',
+      icon: Icons.workspaces_outline,
+      title: 'Four Mind Games, One Club',
       body:
-          'Every row and column forms an arithmetic equation. Fill each blank tile with a single digit (0–9) so every row and column equals its target.',
-      note: 'Standard order of operations applies: × and ÷ before + and −.',
+          'Sharpen Logic (MathGrid), Speed (Ops Sprint), Patterns (Sequence Lab), and Memory (Echo Grid) in crisp 1–4 minute sessions.',
+      note: 'Zero subscriptions, zero mid-game ads, 100% offline playable.',
     ),
     (
-      icon: Icons.verified_outlined,
-      title: 'One Unique Solution',
+      icon: Icons.today_rounded,
+      title: 'The 5-Minute Daily Triad',
       body:
-          'Every puzzle is procedurally generated and mathematically verified to have exactly one valid answer. Tap Check whenever you want to verify your entries.',
-      note: 'Stuck? Watch an optional hint video—or unlock unlimited hints.',
+          'Every day at 00:00 UTC brings a shared 3-stage workout: fast warm-up, pattern or memory challenge, and a uniquely verified MathGrid.',
+      note: 'Build your streak, earn XP ranks, and calibrate your 4-skill profile.',
     ),
     (
-      icon: Icons.calendar_today,
-      title: 'One Daily Challenge, Worldwide',
+      icon: Icons.group_outlined,
+      title: 'Fair Async Friend Duels',
       body:
-          'A fresh Daily Puzzle unlocks at 00:00 UTC—identical for everyone. Build your streak, share a spoiler-free emoji grid, and play unlimited offline Practice.',
+          'Share a deterministic Challenge Code (MF1-...) from any run so friends play the exact same offline puzzles and compare scores.',
       note: 'All progress stays locally on your device. No account needed.',
     ),
   ];
@@ -46,6 +46,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Widget _buildFourPillarPreview(AppColors colors) {
+    Widget tile(IconData icon, String title, String pillar, Color ink, Color fill) {
+      return Container(
+        width: 126,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 18, color: ink),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+            Text(
+              pillar,
+              style: TextStyle(fontSize: 11, color: colors.secondaryInk),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      alignment: WrapAlignment.center,
+      children: [
+        tile(Icons.grid_4x4_rounded, 'MathGrid', 'Logic', colors.logicInk,
+            colors.logicFill),
+        tile(Icons.bolt_rounded, 'Ops Sprint', 'Speed', colors.speedInk,
+            colors.speedFill),
+        tile(Icons.auto_graph_rounded, 'Sequence Lab', 'Patterns',
+            colors.patternInk, colors.patternFill),
+        tile(Icons.memory_rounded, 'Echo Grid', 'Memory', colors.memoryInk,
+            colors.memoryFill),
+      ],
+    );
   }
 
   @override
@@ -73,27 +126,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   final slide = _slides[index];
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 16,
+                      horizontal: 24,
+                      vertical: 12,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const SizedBox(height: 16),
+                        if (index == 0)
+                          _buildFourPillarPreview(colors)
+                        else
+                          Container(
+                            width: 92,
+                            height: 92,
+                            decoration: BoxDecoration(
+                              color: colors.accentSoft,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Icon(
+                              slide.icon,
+                              size: 46,
+                              color: colors.accent,
+                            ),
+                          ),
                         const SizedBox(height: 24),
-                        Container(
-                          width: 92,
-                          height: 92,
-                          decoration: BoxDecoration(
-                            color: colors.accentSoft,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Icon(
-                            slide.icon,
-                            size: 46,
-                            color: colors.accent,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
                         Text(
                           slide.title,
                           textAlign: TextAlign.center,
@@ -102,7 +158,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               .headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Text(
                           slide.body,
                           textAlign: TextAlign.center,
@@ -111,7 +167,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               .bodyLarge
                               ?.copyWith(height: 1.45),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(

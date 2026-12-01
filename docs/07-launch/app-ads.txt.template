@@ -1,3 +1,4 @@
-# Replace pub-0000000000000000 with your real AdMob Publisher ID before hosting
-# at https://<your-developer-domain>/app-ads.txt
+# Replace pub-0000000000000000 with your real Google AdMob Publisher ID (found in AdMob -> Settings -> Account Information)
+# Host this file at the root of your developer website domain declared in Google Play Console:
+# https://<your-domain>/app-ads.txt
 google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

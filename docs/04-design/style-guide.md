@@ -1,46 +1,52 @@
-# Visual Identity & Style Guide: MathGrid Daily
+# Visual Identity & Design System: MindForge
 
-*Role: UX / Brand Designer | Date: 2026-11-27*
+*Role: UX/UI Designer | Date: 2026-11-30*
 
-## 1. Brand Personality
+## 1. Brand Visual Direction
 
-Crisp, calm, tactile — inspired by graph-paper notebooks and modern editorial logic games. Zero visual clutter, zero neon casino aesthetics.
+**"Tactile Editorial Club"** — inspired by crisp graph-paper notebooks, NYT Games clarity, and calm ink typography. Warm cream paper in Light Mode; deep slate ink in Dark Mode. Distinct pillar colors subtly distinguish the 4 cognitive games while staying 100% harmonious inside one brand.
 
-## 2. Color Palette (WCAG AA >= 4.5:1 Verified)
+## 2. Color System (WCAG AA Contrast Verified)
 
-### Light Theme ("Warm Paper")
-- **Background:** `#F7F6F2`
-- **Card / Surface:** `#FFFFFF`
-- **Tinted Cell (Given):** `#E9ECEF`
-- **Primary Ink:** `#141B24`
-- **Secondary Ink:** `#52606D`
-- **Primary Accent (Deep Teal-Emerald):** `#0F766E` (white text `#FFFFFF`, contrast ~5.4:1)
-- **Selected Cell Ring:** `#0F766E` (`2.5px` stroke, `#E6F4F1` fill)
-- **Hint Accent (Warm Amber):** `#B45309` text / `#FEF3C7` fill
-- **Error Accent (Coral Red):** `#B91C1C` text / `#FEE2E2` fill
-- **Operator / Result Badge:** `#E2E8F0` fill / `#1E293B` ink
+### Core Surfaces & Ink
+| Token | Warm Paper (Light) | Midnight Slate (Dark) | Role |
+|---|---|---|---|
+| `background` | `#F7F6F2` | `#0F172A` | Scaffold canvas |
+| `surface` | `#FFFFFF` | `#1E293B` | Cards, grid tiles, sheets |
+| `givenTile` | `#E9ECEF` | `#334155` | Locked tiles & neutral pills |
+| `primaryInk` | `#141B24` | `#F8FAFC` | Primary headings & numerals |
+| `secondaryInk` | `#52606D` | `#94A3B8` | Subtitles, metadata |
+| `border` | `#CBD5E1` | `#475569` | Subtle 1px card & tile borders |
+| `accent` (Teal-Emerald) | `#0F766E` | `#2DD4BF` | Primary CTAs, selected state |
+| `accentSoft` | `#E6F4F1` | `#134E4A` | Selected tile & badge tint |
+| `hintInk` / `hintFill` | `#B45309` / `#FEF3C7` | `#FCD34D` / `#451A03` | Hints, streaks, stars |
+| `errorInk` / `errorFill` | `#B91C1C` / `#FEE2E2` | `#FCA5A5` / `#450A0A` | Errors, shield miss |
 
-### Dark Theme ("Midnight Slate")
-- **Background:** `#0F172A`
-- **Card / Surface:** `#1E293B`
-- **Tinted Cell (Given):** `#334155`
-- **Primary Ink:** `#F8FAFC`
-- **Secondary Ink:** `#94A3B8`
-- **Primary Accent:** `#2DD4BF` (dark ink `#042F2E` on filled buttons)
-- **Selected Cell Ring:** `#2DD4BF` (`2.5px` stroke, `#134E4A` fill)
-- **Hint Accent:** `#FCD34D` text / `#451A03` fill
-- **Error Accent:** `#FCA5A5` text / `#450A0A` fill
+### Cognitive Pillar Accents (Subtle Badges & Mode Headers Only)
+| Pillar / Game | Light Ink / Fill | Dark Ink / Fill | Icon |
+|---|---|---|---|
+| **Logic (`MathGrid`)** | `#0F766E` / `#E6F4F1` | `#2DD4BF` / `#134E4A` | `Icons.grid_4x4_rounded` |
+| **Speed (`Ops Sprint`)** | `#B45309` / `#FEF3C7` | `#FCD34D` / `#451A03` | `Icons.bolt_rounded` |
+| **Patterns (`Sequence Lab`)** | `#4338CA` / `#EEF2FF` | `#A5B4FC` / `#1E1B4B` | `Icons.auto_graph_rounded` |
+| **Memory (`Echo Grid`)** | `#0369A1` / `#E0F2FE` | `#7DD3FC` / `#0C4A6E` | `Icons.memory_rounded` |
 
-## 3. Typography
+## 3. Typography & Motion
 
-- Use clean system geometric/sans (`Roboto` on Android) with `tabularFigures` (`FontFeature.tabularFigures()`) for timers, scores, and grid digits so numbers never jitter as timers tick.
-- Grid digits: bold `20–24sp` (responsive to cell size).
-- Operators (`+`, `−`, `×`, `÷`, `=`): medium `16–20sp`.
+- **Font Family:** Clean geometric system sans (`Roboto` on Android) with `FontFeature.tabularFigures()` on every timer, score, streak, XP bar, and puzzle digit so numerals never jitter horizontally.
+- **Hierarchy:**
+  - Screen Title: `20–22sp` `FontWeight.w800`, tight `-0.3` tracking.
+  - Card Headline: `16–18sp` `FontWeight.w800`.
+  - Body / Rules: `14–15sp` `height: 1.45`.
+  - Micro-labels / Pills: `11–12sp` `FontWeight.w700`.
+- **Motion:** Purposeful `120ms–220ms` ease-out transitions on tile selections, study-bar countdowns, and milestone unlocks; zero gratuitous bounce or distracting background particles.
 
-## 4. App Icon Concept & Assets
+## 4. Component System
 
-- **Original Icon (`ic_launcher`):** Rounded square in deep teal (`#0F766E`) featuring a clean `2×2` grid motif with `+` and `=` symbols in warm cream (`#F7F6F2`) and one highlighted emerald-gold solved tile (`#F59E0B`).
-- **Assets List:**
-  - `assets/config/app_config.example.json` (committed template for product IDs, ad IDs, privacy URL)
-  - `assets/config/app_config.local.json` (git-ignored local overrides for production IDs)
-  - Android adaptive launcher icons (`mipmap-anydpi-v26` + PNG fallbacks)
+- **`EditorialCard`:** `16dp` radius, `0` elevation, `1px` `border` at `70%` alpha.
+- **`PillarBadge`:** Compact rounded pill (`8dp` radius) pairing pillar icon + short label.
+- **`PrimaryButton` / `TonalButton`:** Minimum `48dp` height across all forms and game controls.
+- **`HintActionButton`:** Explicitly signals `Ad` icon for free users vs. `Lightbulb` icon for Pro—never misleading.
+
+## 5. App Icon Direction
+
+- Preserves the clean deep-teal (`#0F766E`) adaptive squircle canvas with a `2×2` tactile grid motif featuring `+` / `=` / glowing amber node (`#F59E0B`) representing the fusion of arithmetic, logic, pattern, and memory.

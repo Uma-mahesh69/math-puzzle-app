@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'controllers/game_controller.dart';
-import 'screens/home_screen.dart';
+import 'screens/app_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -33,17 +33,19 @@ class _MathGridAppState extends State<MathGridApp> {
       builder: (context, _) {
         final ctrl = widget.controller;
         return MaterialApp(
-          title: 'MathGrid Daily',
+          title: 'MindForge',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: _messengerKey,
           theme: AppTheme.lightTheme(),
           darkTheme: AppTheme.darkTheme(),
           themeMode: ctrl.themeMode,
           home: ctrl.progress.onboardingCompleted
-              ? HomeScreen(controller: ctrl)
+              ? AppShell(controller: ctrl)
               : OnboardingScreen(
-                  onFinish: () =>
-                      ctrl.updateSettings(onboardingCompleted: true),
+                  onFinish: () async {
+                    await ctrl.updateSettings(onboardingCompleted: true);
+                    await ctrl.analytics.logOnboardingComplete(skipped: false);
+                  },
                 ),
         );
       },

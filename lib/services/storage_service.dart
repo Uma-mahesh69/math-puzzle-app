@@ -12,12 +12,13 @@ abstract class StorageService {
 }
 
 class SharedPrefsStorageService implements StorageService {
-  static const _progressKey = 'mathgrid_player_progress_v1';
+  static const _v2Key = 'mindforge_player_progress_v2';
+  static const _legacyV1Key = 'mathgrid_player_progress_v1';
 
   @override
   Future<PlayerProgress> loadProgress() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_progressKey);
+    final raw = prefs.getString(_v2Key) ?? prefs.getString(_legacyV1Key);
     if (raw == null || raw.isEmpty) {
       return PlayerProgress.initial();
     }
@@ -35,7 +36,7 @@ class SharedPrefsStorageService implements StorageService {
   @override
   Future<void> saveProgress(PlayerProgress progress) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_progressKey, jsonEncode(progress.toJson()));
+    await prefs.setString(_v2Key, jsonEncode(progress.toJson()));
   }
 }
 
@@ -64,9 +65,20 @@ class StreakRules {
         lastCompleted == todayUtcKey ||
         lastCompleted == yesterdayKey;
 
+    final currentTriad = progress.dailyTriadState;
+    final freshTriad =
+        (currentTriad != null && currentTriad.dateKey == todayUtcKey)
+            ? currentTriad
+            : DailyTriadState(
+                dateKey: todayUtcKey,
+                stageScores: const {},
+                triadBonusAwarded: false,
+              );
+
     return progress.copyWith(
       maxUtcDateSeen: todayUtcKey,
       currentStreak: streakAlive ? progress.currentStreak : 0,
+      dailyTriadState: freshTriad,
     );
   }
 
@@ -84,12 +96,13 @@ class StreakRules {
     return 0;
   }
 
-  /// Applies a daily puzzle completion on [todayUtcKey], protecting against
+  /// Applies a daily completion on [todayUtcKey], protecting against
   /// duplicate scoring or clock-rollback streak inflation.
   static PlayerProgress recordDailyCompletion({
     required PlayerProgress progress,
     required String todayUtcKey,
     required int score,
+    bool incrementAdCounter = true,
   }) {
     if (progress.completedDailyDates.contains(todayUtcKey)) {
       return progress;
@@ -114,8 +127,11 @@ class StreakRules {
       maxUtcDateSeen: todayUtcKey,
       completedDailyDates: updatedCompleted,
       totalScore: progress.totalScore + score,
-      completedPuzzlesSinceAd:
-          progress.isAdFree ? 0 : progress.completedPuzzlesSinceAd + 1,
+      completedPuzzlesSinceAd: progress.isAdFree
+          ? 0
+          : (incrementAdCounter
+              ? progress.completedPuzzlesSinceAd + 1
+              : progress.completedPuzzlesSinceAd),
     );
   }
 }

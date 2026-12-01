@@ -25,6 +25,32 @@ class DailyCompletionOutcome {
   final bool clockRollbackBlocked;
 }
 
+class GameRunOutcome {
+  const GameRunOutcome({
+    required this.score,
+    required this.stars,
+    required this.xpEarned,
+    required this.leveledUp,
+    required this.newLevel,
+    required this.newRankTitle,
+    required this.unlockedMilestones,
+    required this.completedTriadNow,
+    required this.streak,
+    required this.clockRollbackBlocked,
+  });
+
+  final int score;
+  final int stars;
+  final int xpEarned;
+  final bool leveledUp;
+  final int newLevel;
+  final String newRankTitle;
+  final List<String> unlockedMilestones;
+  final bool completedTriadNow;
+  final int streak;
+  final bool clockRollbackBlocked;
+}
+
 class GameController extends ChangeNotifier {
   GameController({
     required this.config,
@@ -49,14 +75,16 @@ class GameController extends ChangeNotifier {
   PlayerProgress _progress = PlayerProgress.initial();
   bool _initialized = false;
   bool _privacyOptionsRequired = false;
-  int _practiceCounter = 0;
+  int _seedCounter = 0;
 
   String? _cachedDailyDateKey;
   MathGridPuzzle? _cachedDailyPuzzle;
+  GameRunOutcome? _lastRunOutcome;
 
   void Function(String message)? onBillingBanner;
 
   PlayerProgress get progress => _progress;
+  GameRunOutcome? get lastRunOutcome => _lastRunOutcome;
   bool get isInitialized => _initialized;
   bool get privacyOptionsRequired => _privacyOptionsRequired;
 
@@ -68,6 +96,38 @@ class GameController extends ChangeNotifier {
       DailySchedule.difficultyForDateKey(todayUtcKey);
   Duration get timeUntilNextDaily =>
       DailySchedule.timeUntilNextDailyUtc(nowUtc);
+
+  GameId get todayTriadStage2Game =>
+      DailySchedule.triadStage2GameForDateKey(todayUtcKey);
+
+  List<GameId> get todayTriadOrder => [
+        GameId.opsSprint,
+        todayTriadStage2Game,
+        GameId.mathGrid,
+      ];
+
+  DailyTriadState get todayTriadState {
+    final s = _progress.dailyTriadState;
+    if (s != null && s.dateKey == todayUtcKey) return s;
+    return DailyTriadState(
+      dateKey: todayUtcKey,
+      stageScores: const {},
+      triadBonusAwarded: false,
+    );
+  }
+
+  bool isTriadStageDone(GameId game) =>
+      todayTriadState.stageScores.containsKey(game.storageKey);
+
+  bool get isTodayTriadComplete =>
+      todayTriadState.isTriadComplete(todayTriadStage2Game);
+
+  GameId? get nextPendingTriadStage {
+    for (final g in todayTriadOrder) {
+      if (!isTriadStageDone(g)) return g;
+    }
+    return null;
+  }
 
   int get effectiveStreak => StreakRules.effectiveStreak(_progress, todayUtcKey);
   bool get isTodayDailyCompleted =>
@@ -95,7 +155,8 @@ class GameController extends ChangeNotifier {
     final loaded = await storage.loadProgress();
     final isFirstOpen = !loaded.onboardingCompleted &&
         loaded.maxUtcDateSeen == null &&
-        loaded.totalScore == 0;
+        loaded.totalScore == 0 &&
+        loaded.xp == 0;
 
     _progress = StreakRules.syncDate(loaded, todayUtcKey);
     await storage.saveProgress(_progress);
@@ -148,10 +209,10 @@ class GameController extends ChangeNotifier {
           productId: config.removeAdsProductId,
           price: billing.displayPrice,
         );
-        onBillingBanner?.call('Ad-free & unlimited hints unlocked!');
+        onBillingBanner?.call('MindForge Pro unlocked: Ad-free & unlimited hints!');
       }
     } else if (restored) {
-      onBillingBanner?.call('Your Ad-free upgrade is active.');
+      onBillingBanner?.call('Your MindForge Pro upgrade is active.');
     }
   }
 
@@ -164,6 +225,15 @@ class GameController extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  int nextPracticeSeed() {
+    _seedCounter++;
+    return (nowUtc.millisecondsSinceEpoch ^ (_seedCounter * 2654435761)) &
+        0x7FFFFFFF;
+  }
+
+  int dailySeedFor(GameId gameId) =>
+      DailySchedule.dailySeedForGame(gameId, todayUtcKey);
 
   MathGridPuzzle getTodayDailyPuzzle() {
     final key = todayUtcKey;
@@ -180,15 +250,12 @@ class GameController extends ChangeNotifier {
     return DailySchedule.generateDailyPuzzleForDateKey(yesterdayUtcKey);
   }
 
-  MathGridPuzzle createPracticePuzzle(Difficulty difficulty) {
-    _practiceCounter++;
-    final seed =
-        (nowUtc.millisecondsSinceEpoch ^ (_practiceCounter * 2654435761)) &
-            0x7FFFFFFF;
+  MathGridPuzzle createPracticePuzzle(Difficulty difficulty, {int? seed}) {
+    final chosenSeed = seed ?? nextPracticeSeed();
     return PuzzleGenerator.generate(
       difficulty: difficulty,
-      seed: seed,
-      id: 'practice:${difficulty.name}:$seed',
+      seed: chosenSeed,
+      id: 'practice:${difficulty.name}:$chosenSeed',
     );
   }
 
@@ -220,6 +287,9 @@ class GameController extends ChangeNotifier {
     required Set<(int, int)> hintedCells,
     required int elapsedSeconds,
     required int mistakes,
+    bool partOfTriad = false,
+    bool isChallenge = false,
+    bool wonChallenge = false,
   }) async {
     final score = DailySchedule.calculateScore(
       difficulty: puzzle.difficulty,
@@ -228,12 +298,10 @@ class GameController extends ChangeNotifier {
       mistakes: mistakes,
     );
 
-    final rollback = StreakRules.isClockRolledBack(_progress, todayUtcKey);
-    final nextProgress = StreakRules.recordDailyCompletion(
-      progress: _progress,
-      todayUtcKey: todayUtcKey,
-      score: score,
-    );
+    final par = puzzle.difficulty.parSeconds;
+    final stars = (hintedCells.isEmpty && mistakes <= 1 && elapsedSeconds <= par)
+        ? 3
+        : (hintedCells.length <= 1 ? 2 : 1);
 
     final completedSession = DailyPuzzleSession(
       dateKey: todayUtcKey,
@@ -246,24 +314,27 @@ class GameController extends ChangeNotifier {
       completed: true,
       score: score,
     );
+    _progress = _progress.copyWith(activeDailySession: completedSession);
 
-    _progress = nextProgress.copyWith(activeDailySession: completedSession);
-    await storage.saveProgress(_progress);
-    notifyListeners();
-
-    unawaited(
-      analytics.logPuzzleComplete(
-        puzzleId: puzzle.id,
-        solveTimeSeconds: elapsedSeconds,
-        hintsUsed: hintedCells.length,
-        difficulty: puzzle.difficulty.name,
-      ),
+    final runOutcome = await recordCompletedRun(
+      gameId: GameId.mathGrid,
+      difficulty: puzzle.difficulty,
+      puzzleId: puzzle.id,
+      score: score,
+      stars: stars,
+      elapsedSeconds: elapsedSeconds,
+      hintsUsed: hintedCells.length,
+      isDaily: true,
+      isTriadStage: partOfTriad,
+      isChallenge: isChallenge,
+      wonChallenge: wonChallenge,
+      pureDeduction: hintedCells.isEmpty && mistakes == 0,
     );
 
     return DailyCompletionOutcome(
       score: score,
-      streak: effectiveStreak,
-      clockRollbackBlocked: rollback,
+      streak: runOutcome.streak,
+      clockRollbackBlocked: runOutcome.clockRollbackBlocked,
     );
   }
 
@@ -272,6 +343,8 @@ class GameController extends ChangeNotifier {
     required Set<(int, int)> hintedCells,
     required int elapsedSeconds,
     required int mistakes,
+    bool isChallenge = false,
+    bool wonChallenge = false,
   }) async {
     final score = DailySchedule.calculateScore(
       difficulty: puzzle.difficulty,
@@ -279,39 +352,250 @@ class GameController extends ChangeNotifier {
       hintsUsed: hintedCells.length,
       mistakes: mistakes,
     );
+    final par = puzzle.difficulty.parSeconds;
+    final stars = (hintedCells.isEmpty && mistakes <= 1 && elapsedSeconds <= par)
+        ? 3
+        : (hintedCells.length <= 1 ? 2 : 1);
 
-    final dKey = puzzle.difficulty.name;
-    final solvedMap = Map<String, int>.from(_progress.practiceSolvedByDifficulty);
-    solvedMap[dKey] = (solvedMap[dKey] ?? 0) + 1;
+    await recordCompletedRun(
+      gameId: GameId.mathGrid,
+      difficulty: puzzle.difficulty,
+      puzzleId: puzzle.id,
+      score: score,
+      stars: stars,
+      elapsedSeconds: elapsedSeconds,
+      hintsUsed: hintedCells.length,
+      isDaily: false,
+      isTriadStage: false,
+      isChallenge: isChallenge,
+      wonChallenge: wonChallenge,
+      pureDeduction: hintedCells.isEmpty && mistakes == 0,
+    );
+    return score;
+  }
 
-    final bestScoreMap = Map<String, int>.from(_progress.bestScoreByDifficulty);
-    bestScoreMap[dKey] = max(bestScoreMap[dKey] ?? 0, score);
+  Future<GameRunOutcome> recordCompletedRun({
+    required GameId gameId,
+    required Difficulty difficulty,
+    required String puzzleId,
+    required int score,
+    required int stars,
+    required int elapsedSeconds,
+    required int hintsUsed,
+    required bool isDaily,
+    required bool isTriadStage,
+    bool isChallenge = false,
+    bool wonChallenge = false,
+    bool pureDeduction = false,
+    int sprintBestCombo = 0,
+    double sprintAccuracy = 0.0,
+    int sequenceFirstTry = 0,
+    int sequenceTotal = 5,
+    int echoShieldsRemaining = 0,
+    int echoRoundsCleared = 0,
+  }) async {
+    final prevLevel = _progress.levelInfo.level;
+    final rollback = StreakRules.isClockRolledBack(_progress, todayUtcKey);
+    var updated = _progress;
 
-    final bestTimeMap = Map<String, int>.from(_progress.bestTimeByDifficulty);
-    final prevTime = bestTimeMap[dKey];
-    bestTimeMap[dKey] =
-        prevTime == null ? elapsedSeconds : min(prevTime, elapsedSeconds);
+    // 1. Update MathGrid legacy counters + unified game stats
+    final key = PlayerProgress.gameKey(gameId, difficulty);
+    final playedMap = Map<String, int>.from(updated.gamesPlayedByKey);
+    playedMap[key] = (playedMap[key] ?? 0) + 1;
 
-    _progress = _progress.copyWith(
-      totalScore: _progress.totalScore + score,
-      practiceSolvedByDifficulty: solvedMap,
+    final bestScoreGameMap = Map<String, int>.from(updated.bestScoreByGameKey);
+    bestScoreGameMap[key] = max(bestScoreGameMap[key] ?? 0, score);
+
+    final bestTimeGameMap = Map<String, int>.from(updated.bestTimeByGameKey);
+    final prevGameTime = bestTimeGameMap[key];
+    bestTimeGameMap[key] =
+        prevGameTime == null ? elapsedSeconds : min(prevGameTime, elapsedSeconds);
+
+    var practiceMap = Map<String, int>.from(updated.practiceSolvedByDifficulty);
+    var bestScoreMap = Map<String, int>.from(updated.bestScoreByDifficulty);
+    var bestTimeMap = Map<String, int>.from(updated.bestTimeByDifficulty);
+    if (gameId == GameId.mathGrid && !isDaily) {
+      final dKey = difficulty.name;
+      practiceMap[dKey] = (practiceMap[dKey] ?? 0) + 1;
+      bestScoreMap[dKey] = max(bestScoreMap[dKey] ?? 0, score);
+      final prevTime = bestTimeMap[dKey];
+      bestTimeMap[dKey] =
+          prevTime == null ? elapsedSeconds : min(prevTime, elapsedSeconds);
+    }
+
+    // 2. Daily & Streak updates (both Daily MathGrid and Daily Triad advance
+    // daily streak once per UTC day without double counting).
+    var triadState = todayTriadState;
+    var completedTriadNow = false;
+    var completedTriadDates = Set<String>.from(updated.completedTriadDates);
+
+    if (isDaily && !rollback) {
+      final nextScores = Map<String, int>.from(triadState.stageScores);
+      nextScores[gameId.storageKey] =
+          max(nextScores[gameId.storageKey] ?? 0, score);
+      triadState = triadState.copyWith(stageScores: nextScores);
+
+      if (triadState.isTriadComplete(todayTriadStage2Game) &&
+          !triadState.triadBonusAwarded) {
+        triadState = triadState.copyWith(triadBonusAwarded: true);
+        completedTriadNow = true;
+        completedTriadDates.add(todayUtcKey);
+      }
+
+      // Daily MathGrid or completing the Daily Triad advances daily streak.
+      if (gameId == GameId.mathGrid || completedTriadNow) {
+        updated = StreakRules.recordDailyCompletion(
+          progress: updated,
+          todayUtcKey: todayUtcKey,
+          score: 0, // totalScore updated consistently below
+          incrementAdCounter: false,
+        );
+      }
+    }
+
+    // 3. Skill rating update (only affects this game's pillar, upward-friendly).
+    final skills = Map<String, int>.from(updated.skillRatings);
+    final pillarKey = gameId.pillar.key;
+    final perfTarget = ProgressionRules.computeSkillTarget(
+      difficulty: difficulty,
+      stars: stars,
+      hintsUsed: hintsUsed,
+    );
+    skills[pillarKey] =
+        ProgressionRules.updateSkillRating(skills[pillarKey] ?? 0, perfTarget);
+
+    // 4. XP & History
+    final xpEarned = ProgressionRules.computeXpAward(
+      difficulty: difficulty,
+      stars: stars,
+      isDaily: isDaily,
+      isTriadCompletion: completedTriadNow,
+      wonChallenge: wonChallenge,
+    );
+
+    final history = [
+      RunHistoryEntry(
+        gameId: gameId,
+        difficulty: difficulty,
+        score: score,
+        stars: stars,
+        elapsedSeconds: elapsedSeconds,
+        isDaily: isDaily,
+        utcDateKey: todayUtcKey,
+      ),
+      ...updated.recentRuns,
+    ].take(15).toList();
+
+    final activeDates = {...updated.activeUtcDates, todayUtcKey};
+    final challengesCount =
+        updated.challengesCompleted + (isChallenge ? 1 : 0);
+
+    // Interstitial counter: never increment between intermediate Triad stages.
+    final shouldCountTowardInterstitial =
+        !updated.isAdFree && (!isTriadStage || completedTriadNow);
+
+    updated = updated.copyWith(
+      totalScore: updated.totalScore + score,
+      practiceSolvedByDifficulty: practiceMap,
       bestScoreByDifficulty: bestScoreMap,
       bestTimeByDifficulty: bestTimeMap,
-      completedPuzzlesSinceAd:
-          _progress.isAdFree ? 0 : _progress.completedPuzzlesSinceAd + 1,
+      gamesPlayedByKey: playedMap,
+      bestScoreByGameKey: bestScoreGameMap,
+      bestTimeByGameKey: bestTimeGameMap,
+      skillRatings: skills,
+      xp: updated.xp + xpEarned,
+      activeUtcDates: activeDates,
+      recentRuns: history,
+      dailyTriadState: triadState,
+      completedTriadDates: completedTriadDates,
+      challengesCompleted: challengesCount,
+      completedPuzzlesSinceAd: updated.isAdFree
+          ? 0
+          : (shouldCountTowardInterstitial
+              ? updated.completedPuzzlesSinceAd + 1
+              : updated.completedPuzzlesSinceAd),
     );
+
+    // 5. Evaluate milestone unlocks
+    final unlocked = Set<String>.from(updated.unlockedMilestones);
+    final newlyUnlocked = <String>[];
+    void unlock(String id, bool cond) {
+      if (cond && !unlocked.contains(id)) {
+        unlocked.add(id);
+        newlyUnlocked.add(id);
+      }
+    }
+
+    final streakNow = StreakRules.effectiveStreak(updated, todayUtcKey);
+    unlock('first_spark', updated.totalRunsCompleted >= 1);
+    unlock('all_rounder', updated.distinctGamesPlayed.length >= 4);
+    unlock('triad_finisher', completedTriadDates.isNotEmpty);
+    unlock('streak_3', updated.bestStreak >= 3 || streakNow >= 3);
+    unlock('streak_7', updated.bestStreak >= 7 || streakNow >= 7);
+    unlock('pure_deduction', gameId == GameId.mathGrid && pureDeduction);
+    unlock('hard_grid_master',
+        gameId == GameId.mathGrid && difficulty == Difficulty.hard);
+    unlock('combo_runner',
+        gameId == GameId.opsSprint && sprintBestCombo >= 12);
+    unlock('precision_sprinter',
+        gameId == GameId.opsSprint && sprintAccuracy >= 0.90 && score >= 160);
+    unlock('rule_decoder',
+        gameId == GameId.sequenceLab && sequenceFirstTry >= sequenceTotal);
+    unlock('echo_savant',
+        gameId == GameId.echoGrid && echoRoundsCleared >= 5 && echoShieldsRemaining == 3);
+    unlock('friendly_rival', isChallenge);
+
+    updated = updated.copyWith(unlockedMilestones: unlocked);
+
+    _progress = updated;
     await storage.saveProgress(_progress);
     notifyListeners();
 
     unawaited(
       analytics.logPuzzleComplete(
-        puzzleId: puzzle.id,
+        gameId: gameId.storageKey,
+        puzzleId: puzzleId,
         solveTimeSeconds: elapsedSeconds,
-        hintsUsed: hintedCells.length,
-        difficulty: puzzle.difficulty.name,
+        hintsUsed: hintsUsed,
+        difficulty: difficulty.name,
+        score: score,
+        stars: stars,
       ),
     );
-    return score;
+    if (completedTriadNow) {
+      unawaited(
+        analytics.logTriadComplete(
+          dateKey: todayUtcKey,
+          totalScore: triadState.totalTriadScore,
+          streak: streakNow,
+        ),
+      );
+    }
+    if (isChallenge) {
+      unawaited(
+        analytics.logChallengeCompleted(
+          gameId: gameId.storageKey,
+          difficulty: difficulty.name,
+          won: wonChallenge,
+        ),
+      );
+    }
+
+    final lvlInfo = _progress.levelInfo;
+    final outcome = GameRunOutcome(
+      score: score,
+      stars: stars,
+      xpEarned: xpEarned,
+      leveledUp: lvlInfo.level > prevLevel,
+      newLevel: lvlInfo.level,
+      newRankTitle: lvlInfo.rankTitle,
+      unlockedMilestones: newlyUnlocked,
+      completedTriadNow: completedTriadNow,
+      streak: streakNow,
+      clockRollbackBlocked: rollback,
+    );
+    _lastRunOutcome = outcome;
+    return outcome;
   }
 
   Future<bool> requestHint({

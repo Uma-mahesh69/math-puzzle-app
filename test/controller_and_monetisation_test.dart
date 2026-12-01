@@ -51,7 +51,6 @@ void main() {
       );
       expect(progress.currentStreak, equals(1));
 
-      // User sets clock backwards to 2026-11-27.
       final rolledBack = StreakRules.syncDate(progress, '2026-11-27');
       expect(rolledBack.maxUtcDateSeen, equals('2026-11-28'));
 
@@ -63,6 +62,118 @@ void main() {
       expect(afterTamper.currentStreak, equals(1));
       expect(afterTamper.bestStreak, equals(1));
       expect(afterTamper.completedDailyDates, equals({'2026-11-28'}));
+    });
+  });
+
+  group('v1 -> v2 migration, Daily Triad, XP, Skills & Milestones', () {
+    test('migrates legacy v1 JSON cleanly without losing streaks or Pro', () {
+      final legacyJson = <String, dynamic>{
+        'onboardingCompleted': true,
+        'soundEnabled': false,
+        'hapticsEnabled': true,
+        'themeModeIndex': 2,
+        'isAdFree': true,
+        'currentStreak': 5,
+        'bestStreak': 7,
+        'lastDailyCompletedUtcDate': '2026-11-29',
+        'maxUtcDateSeen': '2026-11-29',
+        'completedDailyDates': ['2026-11-28', '2026-11-29'],
+        'totalScore': 1420,
+        'practiceSolvedByDifficulty': {'easy': 3, 'medium': 2},
+        'bestScoreByDifficulty': {'easy': 220, 'medium': 340},
+        'bestTimeByDifficulty': {'easy': 35, 'medium': 92},
+        'completedPuzzlesSinceAd': 0,
+      };
+      final migrated = PlayerProgress.fromJson(legacyJson);
+      expect(migrated.isAdFree, isTrue);
+      expect(migrated.bestStreak, equals(7));
+      expect(migrated.totalPlayedForGame(GameId.mathGrid), equals(5));
+      expect(migrated.bestScoreForGame(GameId.mathGrid), equals(340));
+      expect(migrated.skillFor(SkillPillar.logic), greaterThan(0));
+      expect(migrated.xp, greaterThan(0));
+    });
+
+    test('completing all 3 Daily Triad stages awards bonus XP, milestones & streak',
+        () async {
+      final storage = InMemoryStorageService();
+      final ads = FakeAdsService();
+      final analytics = FakeAnalyticsService();
+      final ctrl = GameController(
+        config: AppConfig.defaults(),
+        storage: storage,
+        ads: ads,
+        consent: FakeConsentService(),
+        billing: FakeBillingService(),
+        analytics: analytics,
+        clock: () => DateTime.utc(2026, 11, 27, 12), // Day #1 -> EchoGrid Stage 2
+      );
+      await ctrl.init();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ctrl.todayTriadStage2Game, equals(GameId.echoGrid));
+      expect(ctrl.isTodayTriadComplete, isFalse);
+
+      // Stage 1: Ops Sprint (intermediate Triad stage should NOT increment ad cap)
+      final o1 = await ctrl.recordCompletedRun(
+        gameId: GameId.opsSprint,
+        difficulty: Difficulty.medium,
+        puzzleId: 'daily:ops_sprint:2026-11-27',
+        score: 310,
+        stars: 3,
+        elapsedSeconds: 45,
+        hintsUsed: 0,
+        isDaily: true,
+        isTriadStage: true,
+        sprintBestCombo: 12,
+        sprintAccuracy: 0.94,
+      );
+      expect(o1.completedTriadNow, isFalse);
+      expect(o1.unlockedMilestones, contains('first_spark'));
+      expect(o1.unlockedMilestones, contains('combo_runner'));
+      expect(o1.unlockedMilestones, contains('precision_sprinter'));
+      expect(ctrl.progress.completedPuzzlesSinceAd, equals(0));
+      expect(ctrl.progress.skillFor(SkillPillar.speed), greaterThan(0));
+      expect(ctrl.progress.skillFor(SkillPillar.memory), equals(0));
+
+      // Stage 2: Echo Grid
+      final o2 = await ctrl.recordCompletedRun(
+        gameId: GameId.echoGrid,
+        difficulty: Difficulty.medium,
+        puzzleId: 'daily:echo_grid:2026-11-27',
+        score: 580,
+        stars: 3,
+        elapsedSeconds: 50,
+        hintsUsed: 0,
+        isDaily: true,
+        isTriadStage: true,
+        echoRoundsCleared: 5,
+        echoShieldsRemaining: 3,
+      );
+      expect(o2.completedTriadNow, isFalse);
+      expect(o2.unlockedMilestones, contains('echo_savant'));
+      expect(ctrl.progress.completedPuzzlesSinceAd, equals(0));
+
+      // Stage 3: MathGrid -> completes Daily Triad!
+      final o3 = await ctrl.recordCompletedRun(
+        gameId: GameId.mathGrid,
+        difficulty: ctrl.todayDifficulty,
+        puzzleId: 'daily:2026-11-27',
+        score: 240,
+        stars: 3,
+        elapsedSeconds: 55,
+        hintsUsed: 0,
+        isDaily: true,
+        isTriadStage: true,
+        pureDeduction: true,
+      );
+      expect(o3.completedTriadNow, isTrue);
+      expect(ctrl.isTodayTriadComplete, isTrue);
+      expect(ctrl.effectiveStreak, equals(1));
+      expect(o3.unlockedMilestones, contains('triad_finisher'));
+      expect(o3.unlockedMilestones, contains('pure_deduction'));
+      expect(o3.xpEarned, greaterThanOrEqualTo(200));
+      expect(ctrl.progress.completedPuzzlesSinceAd, equals(1));
+      expect(analytics.events.any((e) => e.$1 == 'triad_complete'), isTrue);
     });
   });
 
@@ -85,7 +196,6 @@ void main() {
       await ctrl.init();
       await Future<void>.delayed(Duration.zero);
 
-      // Failed / offline ad -> hint denied.
       ads.nextRewardedSucceeds = false;
       expect(
         await ctrl.requestHint(puzzleId: 'daily:2026-11-27', hintNumber: 1),
@@ -93,7 +203,6 @@ void main() {
       );
       expect(ads.rewardedCalls, equals(1));
 
-      // Successful ad -> hint granted.
       ads.nextRewardedSucceeds = true;
       expect(
         await ctrl.requestHint(puzzleId: 'daily:2026-11-27', hintNumber: 2),
@@ -101,7 +210,6 @@ void main() {
       );
       expect(ads.rewardedCalls, equals(2));
 
-      // Purchase ad-free -> unlimited instant hints with 0 additional ad calls.
       await ctrl.purchaseRemoveAds();
       await Future<void>.delayed(Duration.zero);
       expect(ctrl.progress.isAdFree, isTrue);
@@ -147,7 +255,6 @@ void main() {
       expect(await ctrl.maybeShowInterstitialAfterCompletion(), isFalse);
       expect(ads.interstitialCalls, equals(0));
 
-      // 3rd completion -> shows interstitial and resets counter.
       await ctrl.completePracticePuzzle(
         puzzle: p1,
         hintedCells: {},
@@ -160,7 +267,6 @@ void main() {
     });
 
     test('restores ad-removal purchase on simulated fresh install', () async {
-      // Fresh empty local storage, but Google Play account owns entitlement.
       final freshStorage = InMemoryStorageService();
       final billing = FakeBillingService()..hasPlayEntitlement = true;
       final analytics = FakeAnalyticsService();

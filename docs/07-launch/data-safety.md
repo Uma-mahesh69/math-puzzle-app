@@ -1,6 +1,6 @@
-# Google Play Data Safety & SDK Reference: MathGrid Daily
+# Google Play Data Safety & SDK Reference: MindForge
 
-*Role: Compliance Analyst | Date: 2026-11-27*
+*Role: Compliance Analyst | Date: 2026-11-30*
 
 Use this mapping when completing the **Data safety** section in Google Play Console.
 

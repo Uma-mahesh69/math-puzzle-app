@@ -70,6 +70,7 @@ class PuzzleGrid extends StatelessWidget {
                         colors,
                         puzzle.rowTargets[r],
                         tileSize,
+                        highlighted: !readOnly && selectedCell?.$1 == r,
                       ),
                     ],
                   ),
@@ -129,6 +130,7 @@ class PuzzleGrid extends StatelessWidget {
                         colors,
                         puzzle.colTargets[c],
                         tileSize,
+                        highlighted: !readOnly && selectedCell?.$2 == c,
                       ),
                       if (c < n - 1) SizedBox(width: gap * 2 + opSize),
                     ],
@@ -154,6 +156,10 @@ class PuzzleGrid extends StatelessWidget {
     final isHinted = hintedCells.contains((r, c));
     final isError = errorCells.contains((r, c));
     final isSelected = selectedCell == (r, c);
+    final isCrosshair = !readOnly &&
+        !isSelected &&
+        selectedCell != null &&
+        (selectedCell!.$1 == r || selectedCell!.$2 == c);
     final value = playerGrid[r][c];
     final locked = isGiven || isHinted || readOnly;
 
@@ -163,8 +169,13 @@ class PuzzleGrid extends StatelessWidget {
     double borderWidth = 1.2;
 
     if (isGiven) {
-      fill = colors.givenTile;
-      borderColor = colors.border.withValues(alpha: 0.5);
+      fill = isCrosshair
+          ? (Color.lerp(colors.givenTile, colors.accentSoft, 0.35) ??
+              colors.givenTile)
+          : colors.givenTile;
+      borderColor = isCrosshair
+          ? colors.accent.withValues(alpha: 0.35)
+          : colors.border.withValues(alpha: 0.5);
     } else if (isHinted) {
       fill = colors.hintFill;
       borderColor = colors.hintInk;
@@ -179,6 +190,10 @@ class PuzzleGrid extends StatelessWidget {
       fill = colors.accentSoft;
       borderColor = colors.accent;
       borderWidth = 2.4;
+    } else if (isCrosshair) {
+      fill =
+          Color.lerp(colors.surface, colors.accentSoft, 0.45) ?? colors.surface;
+      borderColor = colors.accent.withValues(alpha: 0.35);
     }
 
     final semanticLabel = isGiven
@@ -269,14 +284,25 @@ class PuzzleGrid extends StatelessWidget {
   Widget _buildTargetCell(
     AppColors colors,
     int target,
-    double tileSize,
-  ) {
+    double tileSize, {
+    bool highlighted = false,
+  }) {
+    final fill = highlighted
+        ? (Color.lerp(colors.operatorFill, colors.accentSoft, 0.45) ??
+            colors.operatorFill)
+        : colors.operatorFill;
     return Container(
       width: tileSize,
       height: tileSize,
       decoration: BoxDecoration(
-        color: colors.operatorFill,
+        color: fill,
         borderRadius: BorderRadius.circular(10),
+        border: highlighted
+            ? Border.all(
+                color: colors.accent.withValues(alpha: 0.6),
+                width: 1.5,
+              )
+            : null,
       ),
       child: Center(
         child: FittedBox(

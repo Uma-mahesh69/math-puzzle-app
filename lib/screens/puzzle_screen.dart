@@ -6,7 +6,8 @@ import 'package:mathgrid_engine/mathgrid_engine.dart';
 import '../controllers/game_controller.dart';
 import '../models/player_progress.dart';
 import '../theme/app_theme.dart';
-import '../widgets/completion_dialog.dart';
+import '../widgets/game_result_dialog.dart';
+import '../widgets/how_to_play_sheet.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/puzzle_grid.dart';
 
@@ -22,11 +23,19 @@ class PuzzleScreen extends StatefulWidget {
     required this.controller,
     required this.mode,
     this.practiceDifficulty,
+    this.practiceSeed,
+    this.partOfTriad = false,
+    this.challengeTargetScore,
+    this.onContinueTriad,
   });
 
   final GameController controller;
   final PuzzleLaunchMode mode;
   final Difficulty? practiceDifficulty;
+  final int? practiceSeed;
+  final bool partOfTriad;
+  final int? challengeTargetScore;
+  final VoidCallback? onContinueTriad;
 
   @override
   State<PuzzleScreen> createState() => _PuzzleScreenState();
@@ -45,6 +54,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
   int? _finalScore;
   bool _hintLoading = false;
   Timer? _timer;
+  final List<({List<List<int?>> grid, (int, int)? selected})> _undoStack = [];
 
   bool get _isDaily => widget.mode == PuzzleLaunchMode.daily;
   bool get _isYesterday => widget.mode == PuzzleLaunchMode.yesterdayReadOnly;
@@ -58,6 +68,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   void _loadPuzzle({bool initial = false}) {
     _timer?.cancel();
+    _undoStack.clear();
     final ctrl = widget.controller;
 
     if (_isYesterday) {
@@ -89,7 +100,10 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _errorCells = {};
     } else {
       final d = widget.practiceDifficulty ?? Difficulty.easy;
-      _puzzle = ctrl.createPracticePuzzle(d);
+      _puzzle = ctrl.createPracticePuzzle(
+        d,
+        seed: initial ? widget.practiceSeed : null,
+      );
       _playerGrid = _puzzle.createEmptyPlayerGrid();
       _hintedCells = {};
       _elapsedSeconds = 0;
@@ -104,6 +118,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     if (!_completed) {
       unawaited(
         ctrl.analytics.logPuzzleStart(
+          gameId: GameId.mathGrid.storageKey,
           puzzleType: _isDaily ? 'daily' : 'practice',
           difficulty: _puzzle.difficulty.name,
           puzzleId: _puzzle.id,
@@ -173,6 +188,10 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     });
   }
 
+  List<List<int?>> _cloneGrid(List<List<int?>> source) => [
+        for (final row in source) List<int?>.from(row),
+      ];
+
   void _onDigit(int digit) {
     if (_isReadOnly) return;
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -189,13 +208,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       ),
     );
 
+    final changed = _playerGrid[r][c] != digit;
     setState(() {
-      _playerGrid[r][c] = digit;
-      _errorCells.remove((r, c));
+      if (changed) {
+        _undoStack.add((grid: _cloneGrid(_playerGrid), selected: (r, c)));
+        _playerGrid[r][c] = digit;
+        _errorCells.remove((r, c));
+      }
       _selectedCell = _nextEmptyAfter(r, c) ?? (r, c);
     });
 
-    if (_isDaily) {
+    if (_isDaily && changed) {
       unawaited(_persistDailySession());
     }
   }
@@ -222,10 +245,51 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     if (sel == null) return;
     final (r, c) = sel;
     if (_puzzle.isGiven(r, c) || _hintedCells.contains((r, c))) return;
+    if (_playerGrid[r][c] == null && !_errorCells.contains((r, c))) return;
 
+    final p = widget.controller.progress;
+    unawaited(
+      widget.controller.feedback.tap(
+        sound: p.soundEnabled,
+        haptics: p.hapticsEnabled,
+      ),
+    );
+
+    final hadValue = _playerGrid[r][c] != null;
     setState(() {
+      if (hadValue) {
+        _undoStack.add((grid: _cloneGrid(_playerGrid), selected: (r, c)));
+      }
       _playerGrid[r][c] = null;
       _errorCells.remove((r, c));
+    });
+    if (_isDaily && hadValue) {
+      unawaited(_persistDailySession());
+    }
+  }
+
+  void _onUndo() {
+    if (_isReadOnly || _undoStack.isEmpty) return;
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    final p = widget.controller.progress;
+    unawaited(
+      widget.controller.feedback.tap(
+        sound: p.soundEnabled,
+        haptics: p.hapticsEnabled,
+      ),
+    );
+
+    final snap = _undoStack.removeLast();
+    setState(() {
+      for (var r = 0; r < _puzzle.size; r++) {
+        for (var c = 0; c < _puzzle.size; c++) {
+          if (!_puzzle.isGiven(r, c) && !_hintedCells.contains((r, c))) {
+            _playerGrid[r][c] = snap.grid[r][c];
+          }
+        }
+      }
+      _errorCells = {};
+      _selectedCell = snap.selected ?? _findFirstEditableCell();
     });
     if (_isDaily) {
       unawaited(_persistDailySession());
@@ -234,7 +298,33 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
   void _onClearBoard() {
     if (_isReadOnly) return;
+    var hasAnyValue = false;
+    for (var r = 0; r < _puzzle.size && !hasAnyValue; r++) {
+      for (var c = 0; c < _puzzle.size; c++) {
+        if (!_puzzle.isGiven(r, c) &&
+            !_hintedCells.contains((r, c)) &&
+            _playerGrid[r][c] != null) {
+          hasAnyValue = true;
+          break;
+        }
+      }
+    }
+    if (!hasAnyValue && _errorCells.isEmpty) return;
+
+    final p = widget.controller.progress;
+    unawaited(
+      widget.controller.feedback.tap(
+        sound: p.soundEnabled,
+        haptics: p.hapticsEnabled,
+      ),
+    );
+
     setState(() {
+      if (hasAnyValue) {
+        _undoStack.add(
+          (grid: _cloneGrid(_playerGrid), selected: _selectedCell),
+        );
+      }
       for (var r = 0; r < _puzzle.size; r++) {
         for (var c = 0; c < _puzzle.size; c++) {
           if (!_puzzle.isGiven(r, c) && !_hintedCells.contains((r, c))) {
@@ -370,23 +460,35 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       ),
     );
 
+    final score = DailySchedule.calculateScore(
+      difficulty: _puzzle.difficulty,
+      elapsedSeconds: _elapsedSeconds,
+      hintsUsed: _hintedCells.length,
+      mistakes: _mistakes,
+    );
+    final wonChallenge = widget.challengeTargetScore != null &&
+        score > widget.challengeTargetScore!;
+
     var clockRollback = false;
-    int score;
     if (_isDaily) {
-      final outcome = await ctrl.completeDailyPuzzle(
+      final dailyOutcome = await ctrl.completeDailyPuzzle(
         puzzle: _puzzle,
         hintedCells: _hintedCells,
         elapsedSeconds: _elapsedSeconds,
         mistakes: _mistakes,
+        partOfTriad: widget.partOfTriad,
+        isChallenge: widget.challengeTargetScore != null,
+        wonChallenge: wonChallenge,
       );
-      score = outcome.score;
-      clockRollback = outcome.clockRollbackBlocked;
+      clockRollback = dailyOutcome.clockRollbackBlocked;
     } else {
-      score = await ctrl.completePracticePuzzle(
+      await ctrl.completePracticePuzzle(
         puzzle: _puzzle,
         hintedCells: _hintedCells,
         elapsedSeconds: _elapsedSeconds,
         mistakes: _mistakes,
+        isChallenge: widget.challengeTargetScore != null,
+        wonChallenge: wonChallenge,
       );
     }
 
@@ -397,36 +499,98 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       _errorCells = {};
     });
 
-    await _showCompletionModal(clockRollbackBlocked: clockRollback);
-    if (mounted && !_isDaily) {
-      await ctrl.maybeShowInterstitialAfterCompletion();
-    } else if (mounted && _isDaily) {
+    await _showCompletionModal(
+      clockRollbackBlocked: clockRollback,
+      outcome: ctrl.lastRunOutcome,
+    );
+    if (mounted && (!widget.partOfTriad || ctrl.isTodayTriadComplete)) {
       await ctrl.maybeShowInterstitialAfterCompletion();
     }
   }
 
-  Future<void> _showCompletionModal({required bool clockRollbackBlocked}) {
+  Future<void> _showCompletionModal({
+    required bool clockRollbackBlocked,
+    GameRunOutcome? outcome,
+  }) {
     final ctrl = widget.controller;
+    final score = _finalScore ?? _puzzle.difficulty.baseScore;
+    final par = _puzzle.difficulty.parSeconds;
+    final stars = (_hintedCells.isEmpty && _mistakes <= 1 && _elapsedSeconds <= par)
+        ? 3
+        : (_hintedCells.length <= 1 ? 2 : 1);
+    final mins = (_elapsedSeconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (_elapsedSeconds % 60).toString().padLeft(2, '0');
+
+    final completedTriadNow =
+        widget.partOfTriad && ctrl.isTodayTriadComplete && _isDaily;
+    final challengeCode = ChallengeCodec.encode(
+      gameId: GameId.mathGrid,
+      difficulty: _puzzle.difficulty,
+      seed: _puzzle.seed,
+      challengerScore: score,
+    );
+
+    final shareText = completedTriadNow
+        ? DailySchedule.formatTriadShareText(
+            dayNumber: ctrl.todayDayNumber,
+            streak: ctrl.effectiveStreak,
+            totalScore: ctrl.todayTriadState.totalTriadScore,
+            sprintScore:
+                ctrl.todayTriadState.stageScores[GameId.opsSprint.storageKey],
+            stage2Game: ctrl.todayTriadStage2Game,
+            stage2Score: ctrl
+                .todayTriadState.stageScores[ctrl.todayTriadStage2Game.storageKey],
+            mathGridScore:
+                ctrl.todayTriadState.stageScores[GameId.mathGrid.storageKey],
+          )
+        : DailySchedule.formatShareText(
+            puzzle: _puzzle,
+            hintedCells: _hintedCells,
+            elapsedSeconds: _elapsedSeconds,
+            score: score,
+            dayNumber: _isDaily ? ctrl.todayDayNumber : null,
+            streak: _isDaily ? ctrl.effectiveStreak : null,
+          );
+
+    final lvl = ctrl.progress.levelInfo;
+    final xpEst = ProgressionRules.computeXpAward(
+      difficulty: _puzzle.difficulty,
+      stars: stars,
+      isDaily: _isDaily,
+      isTriadCompletion: completedTriadNow,
+      wonChallenge: widget.challengeTargetScore != null &&
+          score > widget.challengeTargetScore!,
+    );
+
     return showDialog<void>(
       context: context,
-      builder: (context) => CompletionDialog(
-        puzzle: _puzzle,
+      builder: (_) => GameResultDialog(
+        controller: ctrl,
+        gameId: GameId.mathGrid,
+        difficulty: _puzzle.difficulty,
+        puzzleId: _puzzle.id,
+        score: score,
+        stars: stars,
+        xpEarned: outcome?.xpEarned ?? xpEst,
+        leveledUp: outcome?.leveledUp ?? false,
+        newLevel: outcome?.newLevel ?? lvl.level,
+        newRankTitle: outcome?.newRankTitle ?? lvl.rankTitle,
+        unlockedMilestones: outcome?.unlockedMilestones ?? const [],
+        shareText: shareText,
+        challengeCode: challengeCode,
+        challengerTargetScore: widget.challengeTargetScore,
         isDaily: _isDaily,
         dayNumber: _isDaily ? ctrl.todayDayNumber : null,
         streak: _isDaily ? ctrl.effectiveStreak : null,
-        elapsedSeconds: _elapsedSeconds,
-        score: _finalScore ?? _puzzle.difficulty.baseScore,
-        hintedCells: _hintedCells,
+        completedTriadNow: completedTriadNow,
         clockRollbackBlocked: clockRollbackBlocked,
-        onShareLogged: () {
-          unawaited(
-            ctrl.analytics.logShareTapped(
-              puzzleId: _puzzle.id,
-              shareMethod: 'system_share',
-            ),
-          );
-        },
-        onPlayNextPractice: _isDaily
+        statChips: [
+          ('Time', '$mins:$secs'),
+          ('Score', '$score pts'),
+          ('Hints', '${_hintedCells.length}'),
+        ],
+        onContinueTriad: widget.partOfTriad ? widget.onContinueTriad : null,
+        onPlayAgain: _isDaily
             ? null
             : () {
                 setState(() {
@@ -457,6 +621,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       if (filled > 0 || _elapsedSeconds >= 5) {
         unawaited(
           widget.controller.analytics.logPuzzleAbandon(
+            gameId: GameId.mathGrid.storageKey,
             puzzleId: _puzzle.id,
             timeSpentSeconds: _elapsedSeconds,
             cellsFilled: filled,
@@ -489,6 +654,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         actions: [
+          IconButton(
+            tooltip: 'How to Play',
+            onPressed: () => showHowToPlaySheet(context, GameId.mathGrid),
+            icon: const Icon(Icons.help_outline),
+          ),
+          if (!_isReadOnly)
+            IconButton(
+              tooltip: 'Clear board',
+              onPressed: _onClearBoard,
+              icon: const Icon(Icons.restart_alt),
+            ),
           if (!_isYesterday)
             Padding(
               padding: const EdgeInsets.only(right: 16),
@@ -553,8 +729,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                       child: SizedBox(
                         height: 48,
                         child: OutlinedButton(
-                          onPressed: _onClearBoard,
-                          child: const Text('Clear'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: _undoStack.isEmpty ? null : _onUndo,
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Undo'),
+                          ),
                         ),
                       ),
                     ),
@@ -563,6 +745,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                       child: SizedBox(
                         height: 48,
                         child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
                           onPressed: _hintLoading ? null : _onHint,
                           icon: Icon(
                             isAdFree
@@ -570,9 +755,12 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                                 : Icons.ondemand_video,
                             size: 18,
                           ),
-                          label: Text(_hintLoading
-                              ? '...'
-                              : (isAdFree ? 'Hint' : 'Hint (Ad)')),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(_hintLoading
+                                ? '...'
+                                : (isAdFree ? 'Hint' : 'Hint (Ad)')),
+                          ),
                         ),
                       ),
                     ),
@@ -581,8 +769,14 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
                       child: SizedBox(
                         height: 48,
                         child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
                           onPressed: _onCheck,
-                          child: const Text('Check'),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Check'),
+                          ),
                         ),
                       ),
                     ),

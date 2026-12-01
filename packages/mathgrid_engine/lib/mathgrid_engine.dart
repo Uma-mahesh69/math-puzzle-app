@@ -1,7 +1,11 @@
+export 'src/challenge_codec.dart';
 export 'src/daily_schedule.dart';
+export 'src/echo_grid_engine.dart';
 export 'src/evaluator.dart';
 export 'src/generator.dart';
 export 'src/independent_verifier.dart';
 export 'src/models.dart';
+export 'src/ops_sprint_engine.dart';
 export 'src/prng.dart';
+export 'src/sequence_lab_engine.dart';
 export 'src/solver.dart';

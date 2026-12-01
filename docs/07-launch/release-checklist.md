@@ -1,21 +1,23 @@
-# Release Readiness Checklist: MathGrid Daily
+# Release Readiness Checklist: MindForge
 
-*Role: Release Manager | Date: 2026-11-27*
+*Role: Release Manager | Date: 2026-11-30*
 
 ## Technical Readiness
-- [x] Pure Dart puzzle engine verified across 5,000+ seeds/difficulty (`15,000+` total)
-- [x] Daily UTC seed determinism, midnight rollover, and clock-rollback guards tested
+- [x] Modular pure-Dart engines (`mathgrid_engine` + `ops_sprint_engine` + `sequence_lab_engine` + `echo_grid_engine` + `challenge_codec`) verified with automated tests
+- [x] Daily Triad UTC seed determinism, midnight rollover, and clock-rollback guards tested
+- [x] Backward-compatible migration from `mathgrid_player_progress_v1` to `mindforge_player_progress_v2`
 - [x] Google official test ad unit IDs configured as safe defaults
-- [x] Play Billing one-time purchase + restore flow implemented with local SKU config
+- [x] Play Billing one-time purchase + startup/manual restore flow implemented
 - [x] Google UMP consent flow integrated ahead of ad initialization
 - [x] Minimal Android permissions (`INTERNET`, `ACCESS_NETWORK_STATE`, merged `BILLING`/`AD_ID`)
 
 ## Founder Pre-Publish Actions
-1. Create Google Play Developer account ($25 registration fee) and create app listing.
-2. Create AdMob account, register app, create Android Rewarded & Interstitial unit IDs, and host `app-ads.txt`.
-3. Put real AdMob App ID in `android/app/build.gradle.kts` / `local.properties` or manifest placeholder, and put real AdMob unit IDs, Play Billing SKU, and Privacy Policy URL in `assets/config/app_config.local.json` (never commit!).
-4. Optional: Create Firebase project, register Android package `com.mathgriddaily.app`, download `google-services.json` into `android/app/` (git-ignored), and set `"enableFirebase": true` in `app_config.local.json`.
-5. Host `privacy-policy-draft.md` (after review) on HTTPS (e.g., GitHub Pages).
-6. Create upload keystore (`keytool`) + `android/key.properties` (git-ignored) and build signed release `.aab`.
-7. Complete Play Console declarations: 13+ Target Audience (NO under-13), IARC Content Rating, Data Safety form (`data-safety.md`).
-8. Run Closed Testing track (personal Play accounts require >= 12 opted-in testers for 14 consecutive days before production access).
+1. Create Google Play Developer account (`$25` one-time registration fee) and create app listing (`MindForge: Math & Brain Games`).
+2. Confirm whether to keep existing `applicationId` (`com.mathgriddaily.mathgrid_daily`) or update it *before* the very first Play Store upload (irreversible once published).
+3. Create AdMob account, register app, create Android Rewarded & Interstitial unit IDs, and host `app-ads.txt`.
+4. Put real AdMob App ID in `android/local.properties` (`ADMOB_APP_ID=...`) and real AdMob unit IDs, Play Billing SKU, and Privacy Policy URL in `assets/config/app_config.local.json` (never commit!).
+5. Optional: Create Firebase project, register Android package, download `google-services.json` into `android/app/` (git-ignored), and set `"enableFirebase": true`.
+6. Review & host `privacy-policy-draft.md` at HTTPS (e.g., GitHub Pages).
+7. Create upload keystore (`keytool`) + `android/key.properties` (git-ignored) and build signed release `.aab`.
+8. Complete Play Console declarations: `13+` Target Audience (NO under-13), IARC Content Rating, Data Safety form (`data-safety.md`).
+9. Run Closed Testing track (`>= 12` opted-in testers for `14` consecutive days).

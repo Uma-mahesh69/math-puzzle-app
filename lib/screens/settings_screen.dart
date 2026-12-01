@@ -93,7 +93,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'Ad-Free & Unlimited Hints',
+                          'MindForge Pro · Ad-Free & Hints',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -105,8 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     p.isAdFree
-                        ? 'Active on this device. All ads are disabled and hints are unlimited.'
-                        : 'One-time purchase (${ctrl.billing.displayPrice}) removes all interstitials and unlocks unlimited instant hints.',
+                        ? 'Active on this device. All ads are disabled and hints, boosts & peeks are unlimited.'
+                        : 'One-time purchase (${ctrl.billing.displayPrice}) removes all interstitials and unlocks unlimited instant hints across all 4 games.',
                     style: TextStyle(color: colors.secondaryInk),
                   ),
                   const SizedBox(height: 14),
@@ -214,9 +214,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 const ListTile(
                   leading: Icon(Icons.info_outline),
-                  title: Text('MathGrid Daily v1.0.0'),
+                  title: Text('MindForge v2.0.0'),
                   subtitle: Text(
-                    'Offline procedural math puzzles · Teens & Adults (13+)',
+                    'Offline math & brain club · Teens & Adults (13+)',
                   ),
                 ),
               ],

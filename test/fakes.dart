@@ -128,12 +128,17 @@ class FakeAnalyticsService implements AnalyticsService {
 
   @override
   Future<void> logAppOpen({required bool isFirstOpen}) async {
-    events.add(('app_open', {'is_first_open': isFirstOpen}));
+    events.add(('app_open', {'is_first_open': isFirstOpen ? 1 : 0}));
+  }
+
+  @override
+  Future<void> logOnboardingComplete({required bool skipped}) async {
+    events.add(('onboarding_complete', {'skipped': skipped ? 1 : 0}));
   }
 
   @override
   Future<void> logConsentGranted({required String consentMode}) async {
-    events.add(('consent_granted', {'consent_mode': consentMode}));
+    events.add(('consent_granted', {'personalised_or_non': consentMode}));
   }
 
   @override
@@ -179,6 +184,7 @@ class FakeAnalyticsService implements AnalyticsService {
 
   @override
   Future<void> logPuzzleAbandon({
+    required String gameId,
     required String puzzleId,
     required int timeSpentSeconds,
     required int cellsFilled,
@@ -186,6 +192,7 @@ class FakeAnalyticsService implements AnalyticsService {
     events.add((
       'puzzle_abandon',
       {
+        'game_id': gameId,
         'puzzle_id': puzzleId,
         'time_spent': timeSpentSeconds,
         'cells_filled': cellsFilled,
@@ -195,24 +202,31 @@ class FakeAnalyticsService implements AnalyticsService {
 
   @override
   Future<void> logPuzzleComplete({
+    required String gameId,
     required String puzzleId,
     required int solveTimeSeconds,
     required int hintsUsed,
     required String difficulty,
+    required int score,
+    required int stars,
   }) async {
     events.add((
       'puzzle_complete',
       {
+        'game_id': gameId,
         'puzzle_id': puzzleId,
         'solve_time_seconds': solveTimeSeconds,
         'hints_used': hintsUsed,
         'difficulty': difficulty,
+        'score': score,
+        'stars': stars,
       },
     ));
   }
 
   @override
   Future<void> logPuzzleStart({
+    required String gameId,
     required String puzzleType,
     required String difficulty,
     required String puzzleId,
@@ -220,10 +234,46 @@ class FakeAnalyticsService implements AnalyticsService {
     events.add((
       'puzzle_start',
       {
+        'game_id': gameId,
         'puzzle_type': puzzleType,
         'difficulty': difficulty,
         'puzzle_id': puzzleId,
       },
+    ));
+  }
+
+  @override
+  Future<void> logTriadComplete({
+    required String dateKey,
+    required int totalScore,
+    required int streak,
+  }) async {
+    events.add((
+      'triad_complete',
+      {'date_key': dateKey, 'total_score': totalScore, 'streak': streak},
+    ));
+  }
+
+  @override
+  Future<void> logChallengeCreated({
+    required String gameId,
+    required String difficulty,
+  }) async {
+    events.add((
+      'challenge_created',
+      {'game_id': gameId, 'difficulty': difficulty},
+    ));
+  }
+
+  @override
+  Future<void> logChallengeCompleted({
+    required String gameId,
+    required String difficulty,
+    required bool won,
+  }) async {
+    events.add((
+      'challenge_completed',
+      {'game_id': gameId, 'difficulty': difficulty, 'won': won ? 1 : 0},
     ));
   }
 
@@ -234,7 +284,7 @@ class FakeAnalyticsService implements AnalyticsService {
   }) async {
     events.add((
       'rewarded_ad_shown',
-      {'puzzle_id': puzzleId, 'loaded_success': loadedSuccess},
+      {'puzzle_id': puzzleId, 'ad_loaded_success': loadedSuccess ? 1 : 0},
     ));
   }
 

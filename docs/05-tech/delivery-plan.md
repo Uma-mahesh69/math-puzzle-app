@@ -1,12 +1,10 @@
-# Delivery Plan: MathGrid Daily
+# Delivery Plan & Backlog Alignment: MindForge
 
-*Role: Tech Lead & Release Manager | Date: 2026-11-27*
+*Role: Tech Lead & Release Manager | Date: 2026-11-30*
 
-## Milestones
-
-| Milestone | Scope | Done-Checks |
-|---|---|---|
-| **M1: Pure Puzzle Engine** | `packages/mathgrid_engine`: PRNG, PEMDAS evaluator, generator, independent uniqueness solver, UTC daily schedule, share formatter | 5,000+ seeds/difficulty uniqueness proof passes; < 100ms gen time; UTC rollover & clock-rollback tests pass |
-| **M2: App Shell & Core Gameplay** | Flutter project scaffold, warm-paper/dark theme, onboarding, Home (Daily + Yesterday view + Practice), Puzzle screen, keypad, local persistence | Widget tests for onboarding, entry, Check, completion, small/large screens, 1.6x text scale pass |
-| **M3: Monetisation, Consent & Telemetry** | AdMob test IDs (rewarded + interstitial cap 3), Google UMP consent flow, Play Billing (`in_app_purchase` + restore), Firebase Analytics/Crashlytics safe wrapper, Privacy Policy link | Unit/controller tests with fakes verify hint gating, ad cap, purchase + restore persistence, minimal + PRD analytics events |
-| **M4: QA, Release Candidate & Launch Docs** | Full test suite, `flutter analyze`, `flutter build apk --debug`, `flutter build appbundle --release`, Launch kit (`docs/07-launch/*`), README | Zero analyzer warnings, green tests, APK & AAB built and measured, README & Human Actions complete |
+| Milestone | Scope | Done-Checks | Status |
+|---|---|---|---|
+| **M1: Multi-Game Pure Dart Engines** | `ops_sprint_engine`, `sequence_lab_engine`, `echo_grid_engine`, `challenge_codec`, Daily Triad schedule | `dart analyze` 0 issues; all 15,000+ MathGrid + 3,000+ new game seeds + codec tests pass | Planned -> Executing |
+| **M2: Platform Data, Controller & Migration** | `PlayerProgress` v2, v1->v2 migration, XP/Ranks, 4-Skill Mastery, 12 Milestones, Daily Triad coordinator, consistent analytics | Controller, migration, streak, XP, skill, and monetization tests pass | Planned -> Executing |
+| **M3: Redesigned Hub & 4 Playable Modes** | 3-tab `AppShell` (`Today`, `Games`, `Progress`), `Onboarding`, `OpsSprintScreen`, `SequenceLabScreen`, `EchoGridScreen`, upgraded `PuzzleScreen`, `GameResultDialog`, `SettingsScreen` | End-to-end widget tests + `320×568` & `800×1280` at `1.6x` text scale pass | Planned -> Executing |
+| **M4: Docs, QA & Debug APK Build** | Authoritative specs, QA report, `STATUS.md`, README, debug APK build | `flutter analyze` clean, all tests green, `app-debug.apk` built & verified | Planned -> Executing |

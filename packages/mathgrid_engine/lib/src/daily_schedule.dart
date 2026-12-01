@@ -1,5 +1,6 @@
 import 'generator.dart';
 import 'models.dart';
+import 'prng.dart';
 
 /// Manages deterministic UTC daily puzzles, day numbers, difficulty cadence,
 /// scoring, and spoiler-free emoji share grids.
@@ -63,6 +64,64 @@ class DailySchedule {
       default:
         return Difficulty.medium;
     }
+  }
+
+  /// Stage 2 of the Daily Triad alternates globally between Sequence Lab (even
+  /// day numbers) and Echo Grid (odd day numbers).
+  static GameId triadStage2GameForDateKey(String dateKey) {
+    final dayNum = dayNumberForDateKey(dateKey);
+    return dayNum.isEven ? GameId.sequenceLab : GameId.echoGrid;
+  }
+
+  /// Deterministic 31-bit seed for any game mode on [dateKey].
+  /// Keeps `'v1:daily:<date>'` for MathGrid for backwards seed stability.
+  static int dailySeedForGame(GameId gameId, String dateKey) {
+    final key = gameId == GameId.mathGrid
+        ? 'v1:daily:$dateKey'
+        : 'v2:daily:${gameId.storageKey}:$dateKey';
+    return fnv1a32(key) & 0x7FFFFFFF;
+  }
+
+  /// Builds a unified spoiler-free Triad share summary.
+  static String formatTriadShareText({
+    required int dayNumber,
+    required int streak,
+    required int totalScore,
+    required int? sprintScore,
+    required GameId stage2Game,
+    required int? stage2Score,
+    required int? mathGridScore,
+  }) {
+    final lines = <String>[
+      'MindForge Daily Triad #$dayNumber ✅',
+      '🔥 Streak: $streak | ⭐ Total: $totalScore pts',
+      if (sprintScore != null) '⚡ Ops Sprint: $sprintScore pts',
+      if (stage2Score != null) '🧠 ${stage2Game.title}: $stage2Score pts',
+      if (mathGridScore != null) '🔢 MathGrid: $mathGridScore pts',
+    ];
+    return lines.join('\n');
+  }
+
+  /// Builds a clean spoiler-free scorecard for non-grid games or friend duels.
+  static String formatGameShareText({
+    required GameId gameId,
+    required Difficulty difficulty,
+    required int score,
+    required int stars,
+    required String detailLine,
+    int? dayNumber,
+    String? challengeCode,
+  }) {
+    final starIcons = '★' * stars + '☆' * (3 - stars);
+    final header = dayNumber != null
+        ? 'MindForge Daily #$dayNumber · ${gameId.title} (${difficulty.label})'
+        : 'MindForge · ${gameId.title} (${difficulty.label})';
+    final lines = <String>[
+      header,
+      '$starIcons · ⭐ $score pts · $detailLine',
+      if (challengeCode != null) 'Beat my run: $challengeCode',
+    ];
+    return lines.join('\n');
   }
 
   static MathGridPuzzle generateDailyPuzzleForDateKey(

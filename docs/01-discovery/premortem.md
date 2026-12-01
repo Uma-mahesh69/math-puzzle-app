@@ -1,47 +1,16 @@
-# Pre-mortem: Why This App Failed After 6 Months
+# Pre-Mortem: Why MindForge Failed After 6 Months
 
-*Role: Strategy Analyst | Date: 2026-11-27*
+*Role: Red Team & Strategy Lead | Date: 2026-11-30*
 
-> **Learning note:** A pre-mortem imagines the project has already failed and asks "why?" before you start. It's the opposite of a post-mortem (which asks after failure). Real teams do this to surface risks that optimism hides. Each failure mode below gets a mitigation — not to eliminate risk, but to reduce it enough to proceed.
-
-## Top 10 Failure Modes
-
-### 1. Insufficient Organic Discovery (Likelihood: HIGH)
-**What went wrong:** The app never broke through Play's algorithm. With no paid marketing, no audience, and established competitors with millions of downloads, DAU stayed below 50.
-**Mitigation:** Invest heavily in ASO from day one. Target long-tail keywords ("daily math puzzle", "math challenge share"). Build the share mechanic as the primary growth engine. Submit to indie game communities. [Assumption: ASO effectiveness for indie apps]
-
-### 2. The Share Mechanic Didn't Go Viral (Likelihood: HIGH)
-**What went wrong:** Daily puzzle results weren't interesting enough to share. People didn't understand the shared grid, or the puzzle wasn't "social" enough.
-**Mitigation:** Test the share format with real users during closed testing. Make results visually distinctive, spoiler-free, and immediately understandable. Study Wordle's grid format. Include streak counter and difficulty indicator. [Assumption]
-
-### 3. Developer Burnout / Time Constraints (Likelihood: HIGH)
-**What went wrong:** At 12 hours/week alongside studies, progress was too slow. Features took 3× longer than estimated. Motivation died after weeks without traction.
-**Mitigation:** Ship absolute minimum v1 as fast as possible. Hard scope limit — if it's not must-have, it waits. 30% buffer in every estimate. Celebrate small milestones. [Assumption]
-
-### 4. Puzzle Design Wasn't Engaging Enough (Likelihood: MEDIUM)
-**What went wrong:** Generated puzzles felt mechanical and repetitive. Difficulty curve was wrong — too easy (boring) or too hard (frustrating). Users churned after day 3.
-**Mitigation:** Invest in the difficulty model. Playtest with diverse skill levels during closed testing. Track solve times and completion rates. Plan to iterate generation algorithm based on data. [Assumption]
-
-### 5. Retention Dropped After Week 1 (Likelihood: MEDIUM)
-**What went wrong:** D1 retention ~30%, but D7 dropped below 10% and D30 near zero. Without progression or social features, no reason to return.
-**Mitigation:** Daily puzzle mechanic is the primary retention tool. Add streak tracking, simple progression (difficulty tiers), weekly/monthly stats. Keep these in v1 scope. [Estimate: based on casual game retention benchmarks]
-
-### 6. Ad Revenue Was Lower Than Projected (Likelihood: MEDIUM)
-**What went wrong:** eCPMs were lower than benchmarks because the app's small user base didn't attract premium advertisers. Blended eCPM was $3–5 instead of $7–15. Revenue at 200 DAU was $5–10/month.
-**Mitigation:** Set realistic expectations. Business model already shows 200 DAU is not enough. Focus on DAU growth, not eCPM optimization, in first 6 months. Consider mediation (AdMob + other networks). [Estimate: based on indie developer reports]
-
-### 7. Google Play Policy Rejection or Suspension (Likelihood: MEDIUM-LOW)
-**What went wrong:** App rejected/suspended for a policy violation — ad implementation, data safety declarations, or target audience. Recovery took weeks, killing momentum.
-**Mitigation:** Complete compliance plan before submission. Use test ad IDs during development. Triple-check Data Safety form. Declare target audience correctly. Privacy policy live before submission. [Verified: Google Play policy enforcement is strict for new accounts]
-
-### 8. Technical Debt Slowed Feature Development (Likelihood: MEDIUM-LOW)
-**What went wrong:** Early shortcuts made it painful to add features or fix bugs. Puzzle engine tangled with UI; testing unreliable.
-**Mitigation:** Enforce architecture from the start: puzzle engine as a pure, testable library separate from UI. Write tests alongside code. Keep dependencies minimal and pinned. [Assumption]
-
-### 9. The Closed Testing Gate Blocked Launch (Likelihood: LOW-MEDIUM)
-**What went wrong:** Couldn't recruit or retain 12 testers for 14 consecutive days. Or production access denied due to low engagement during testing.
-**Mitigation:** Line up 20 testers before submitting. Brief testers on expectations: install, use daily for 2+ weeks. Start recruitment in Stage 2. [Verified: 12 testers for 14 days is current requirement]
-
-### 10. A Competitor Launched a Similar "Daily Math" App (Likelihood: LOW)
-**What went wrong:** A well-funded studio saw the same opportunity and launched with a marketing budget, capturing the niche first.
-**Mitigation:** Speed to market matters but isn't decisive. Focus on community and unique mechanics. The share mechanic + community create a moat over time. First-mover advantage is weaker than execution advantage. [Assumption]
+| # | Failure Mode | Likelihood | Root Cause | Concrete Mitigation Built Into v2.0 |
+|---|---|---|---|---|
+| **1** | **Organic Discovery Stalled (<100 DAU)** | High | $0 marketing against 10M+ download incumbents; India-only word-of-mouth yields low eCPM | ASO targeting `"math games"`, `"brain games"`, `"offline"`; **Duel-by-Code** (`MF1-...`) turns Shorts viewers & friends into organic installers |
+| **2** | **Platform Felt Like 4 Disjointed Mini-Games** | Medium | Weak shell; no unifying loop or shared visual language | **Daily Triad** stitches Speed + Pattern/Memory + Logic into one 5-min ritual; **4-Skill Mastery** & unified **Editorial Theme** bind all 4 |
+| **3** | **Solo-Founder Maintenance Burnout** | Medium | 4 custom games create 4× bug/content surface | All 4 engines are **pure-Dart procedural generators** (zero manual puzzle authoring) with shared Result/Hint/Audio/Storage layers |
+| **4** | **Echo Grid / Ops Sprint Unfair on Small Screens** | Medium | Cramped buttons or keyboard lag on 320dp phones / 1.6x text scale | Ops Sprint & Sequence Lab use **4-card tap inputs** (no soft keyboard); Echo Grid & MathGrid clamp tiles responsively (`widget_test` verified) |
+| **5** | **Revenue Too Low at Early DAU** | Medium-High | India-skewed traffic (`~$0.50` eCPM) + low IAP conversion | Realistic financial model sets honest thresholds; focus Months 1–3 on **D7 retention & Tier-1 ASO/Shorts**, add AdMob Mediation only above 500 DAU |
+| **6** | **Players Churn After Finishing Daily Triad** | Medium | No reason to keep playing once Triad finishes | Unlimited Easy/Medium/Hard Practice across all 4 modes + **Duel-by-Code** + **12 Milestones** + **4-Skill Mastery** |
+| **7** | **Play Policy Rejection / Closed Test Block** | Medium | Families Policy confusion or <12 testers for 14 days | Strict `13+` target audience, clean Data Safety table, UMP consent before ads, recruit 18+ testers early |
+| **8** | **Day-1 Difficulty Frustration** | Low-Medium | New user hits Hard MathGrid or fast Sprint immediately | Daily Triad opens with approachable **45s Sprint**; MathGrid shows warm-up prompt on Hard days; Sequence Lab explains every rule afterward |
+| **9** | **Challenge Code Manipulation / Confusion** | Low-Medium | Users typo codes or misunderstand offline duels | Compact base-36 `MF1-...` format with check/validation + clear error message + honest "Offline Seeded Challenge" copy |
+| **10** | **Data Loss on MathGrid Upgrade** | Low | Existing `v1` testers lose streaks or Pro status | Backward-compatible migration reads `mathgrid_player_progress_v1` automatically on first `v2` launch |

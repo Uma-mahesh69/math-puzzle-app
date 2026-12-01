@@ -1,4 +1,6 @@
-# Stage 1 Brief: Decide (What to Build and Why)
+# Stage 1 Brief: Decide (What to Build and Why) — [ARCHIVED v1.0]
+
+> **Archived Notice (2026-11-30):** This brief covered the initial `v1.0` single-game `MathGrid Daily` hypothesis. For the authoritative `v2.0` **MindForge** multi-game platform, see [Project Audit](project-audit.md), [Product Vision & Strategy](../02-strategy/product-vision-and-strategy.md), and [PRD v2.0](../03-product/PRD.md).
 
 **Role:** Product Manager  
 **Date:** 2026-11-27

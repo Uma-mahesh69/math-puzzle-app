@@ -1,54 +1,51 @@
-# Success Metrics and Decision Rules
+# Growth Funnel, North Star Metric & Decision Rules: MindForge
 
-*Role: Product Manager | Date: 2026-11-27*
+*Role: Growth & Analytics Lead | Date: 2026-11-30*
 
-> **Learning note:** Metrics tell you whether the product is working. Decision rules tell you what to do about it. Without pre-committed rules, it's easy to keep going on hope alone — or to give up too early. Real teams set these before launch so emotions don't override data.
+## 1. North Star Metric
 
-## North Star Metric
+**Daily Triad Starters / Finishers — specifically `Daily Active Puzzle Finishers` (unique DAU completing `>= 1` Daily challenge or Daily Triad stage per UTC day, paired with `Daily Triad Completions`).**
+- **Primary North Star:** **Daily Triad Completions** (unique users completing all 3 stages of Today's Daily Triad) — *or during early funnel calibration, **Daily Multi-Mode Solvers** (`>= 2` games completed in a UTC day)*.
+- **Why:** Unlike a single-game daily solver count, **Daily Triad Completions** proves that players actually love the *multi-game platform* loop (Speed + Pattern/Memory + Logic), predicts D7/D30 retention, drives Triad Share Cards, and exposes players to all natural hint/boost moments.
 
-**Daily Solvers** — the number of unique users who complete the daily puzzle each day.
+---
 
-**Why this metric:** It captures both acquisition (someone downloaded and opened) and engagement (they solved the puzzle). A solver is likely to share results, return tomorrow, and generate ad revenue. It directly predicts revenue, word-of-mouth growth, and retention. [Assumption: standard North Star methodology]
+## 2. Full Product Funnel & Measurement Plan
 
-## Supporting Metrics
+| Funnel Stage | User Action | Firebase Analytics Event(s) |
+|---|---|---|
+| **1. Install** | Play Store install | Google Play Console Acquisition Reports |
+| **2. First Open** | Opens MindForge | `app_open` (`is_first_open: 1`) |
+| **3. Onboarding** | Completes or skips 3-card intro | `onboarding_complete` (`skipped: 0/1`) |
+| **4. First Game** | Launches first puzzle/run | `puzzle_start` (`game_id`, `mode`, `difficulty`) |
+| **5. First Success** | Completes first game | `puzzle_complete` (`game_id`, `mode`, `score`, `stars`) |
+| **6. Cross-Game Exploration** | Plays a 2nd distinct `game_id` | Distinct `game_id` count per user in `puzzle_complete` |
+| **7. Repeat Play / Daily Habit** | Completes Daily Triad or returns D1/D7 | `triad_complete`, Firebase D1/D7/D30 cohorts |
+| **8. Social Sharing & Async Duel** | Shares card or creates/plays `MF1-...` code | `share_tapped`, `challenge_created`, `challenge_completed` |
+| **9. Monetization** | Watches rewarded hint, sees interstitial, buys Pro | `rewarded_ad_shown`, `interstitial_shown`, `purchase_completed` |
 
-| Metric | Definition | Why It Matters |
-|--------|-----------|----------------|
-| Day 1 Retention | % of new users who return the next day | Early product-market fit signal |
-| Day 7 Retention | % of new users who return after 7 days | Habit formation signal |
-| Day 30 Retention | % of new users who return after 30 days | Long-term viability |
-| Daily Puzzle Completion Rate | % of daily openers who complete the daily puzzle | Difficulty calibration check |
-| Share Rate | % of daily solvers who share their result | Viral growth potential |
-| Rewarded Ad View Rate | Rewarded ad views per DAU per day | Monetisation health |
-| Revenue Per DAU (ARPDAU) | Total daily revenue ÷ DAU | Business model validation |
+---
 
-## Benchmark Targets
+## 3. Target Benchmarks & Limitations
 
-| Metric | Target | Source |
-|--------|--------|--------|
-| Day 1 Retention | ≥ 25% | [Verified: Industry avg for casual games is 25–30%, per AppsFlyer/Adjust] |
-| Day 7 Retention | ≥ 12% | [Verified: Industry avg for casual games is 8–12%] |
-| Day 30 Retention | ≥ 5% | [Verified: Industry avg is 3–5%; daily mechanic should push higher] |
-| Daily Puzzle Completion Rate | 60–80% | [Estimate: <60% = too hard, >80% = too easy] |
-| Share Rate | ≥ 10% of solvers | [Estimate: Wordle's was reportedly 15–20% at peak; 10% conservative for new app] |
-| Weekly Install Growth | ≥ 5% week-over-week | [Assumption: organic growth baseline] |
+| Metric | Launch Target | Industry Benchmark & Source | Sample Limitations |
+|---|---|---|---|
+| **D1 Retention** | `>= 28%` | Casual/puzzle healthy: `25%–30%` `[Verified: GameAnalytics / Interactive-Catalyst, 2026-11-30]` | Paid-UA game panels include hyper-casual churn; organic puzzle apps can beat `28%` if Day-1 UX is clean. |
+| **D7 Retention** | `>= 11%` | Healthy `4%–7%`, top quartile `10%–15%+` `[Verified: GameAnalytics, 2026-11-30]` | Multi-game daily ritual targets top-quartile D7. |
+| **D30 Retention** | `>= 4%` | Healthy `1%–2%`, top quartile `3%–5%+` `[Verified: GameAnalytics, 2026-11-30]` | Small early cohorts (<200 installs) have wide variance. |
+| **Cross-Game Adoption (D1)** | `>= 55%` play 2+ games | Internal platform health target `[Assumption]` | Validated directly in Firebase Analytics. |
+| **Daily Triad Completion Rate** | `>= 45%` of starters | Internal target `[Assumption]` | Low completion signals Stage 2/3 friction or length. |
+| **Share / Challenge Rate** | `>= 12%` of finishers | Internal target `[Assumption]` | Includes both Emoji Scorecard & `MF1-...` Challenge Codes. |
+| **Crash-Free Users** | `>= 99.5%` | Android Vitals good-behavior threshold `[Verified: Google Play Android Vitals]` | Vital for Google Play organic ranking. |
 
-## Decision Rules
+---
 
-### Week 4 After Launch
+## 4. Post-Launch Decision Rules
 
-| Decision | Conditions |
-|----------|-----------|
-| **CONTINUE** | D1 retention ≥ 20% AND D7 retention ≥ 8% AND installs trending upward |
-| **ADJUST** | D1 retention 15–20% OR D7 retention 5–8% OR installs flat but share rate > 5% |
-| **STOP** | D1 retention < 15% AND share rate < 3% AND total installs < 100 after 4 weeks |
-
-**Adjustments to consider:** Rework onboarding, simplify difficulty, improve share mechanic, test different ASO keywords.
-
-### Week 8 After Launch
-
-| Decision | Conditions |
-|----------|-----------|
-| **CONTINUE** | DAU ≥ 100 AND D7 retention ≥ 10% AND revenue trajectory suggests $50+/month reachable in 6 months |
-| **PIVOT** | DAU 50–100 AND retention healthy (D7 ≥ 10%) but growth stalled → try different puzzle mechanic or distribution channel |
-| **STOP** | DAU < 50 AND D7 retention < 8% AND no clear path to improvement → archive project, extract Next App Kit, start something new |
+- **Week 4 Gate:**
+  - **CONTINUE & OPTIMIZE:** `D1 >= 25%` AND `D7 >= 9%` AND `Cross-game >= 45%`.
+  - **ADJUST:** `D1` `18%–24%` (fix onboarding / first-run friction) OR `D7` `5%–8%` (rebalance Triad pacing / notifications / challenge share prompts).
+  - **STOP / PIVOT:** `D1 < 15%` AND `D7 < 4%` after UX fixes across `>= 300` organic installs.
+- **Week 8 Gate:**
+  - **SCALE (Add Mediation + Content Depth):** `D7 >= 10%`, `D30 >= 3.5%`, organic installs growing week-over-week.
+  - **PIVOT / SUNSET:** `DAU < 50` AND `D7 < 6%` with flat share rate `< 3%`.

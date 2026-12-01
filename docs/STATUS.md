@@ -1,39 +1,32 @@
 # Status
 
-Last updated: 2026-11-27
+Last updated: 2026-12-01
 
 ## Current stage
 
-Step 0: Intake. Waiting for the founder's answers.
+**Platform Transformation Complete (MindForge v2.0)** — Audit, Market Research, Product Strategy, Game Design, UX/Design System, Implementation, Automated QA, and Debug APK Build are complete. Ready for physical Android phone playtesting and Founder Pre-Publish Human Actions.
 
 ## Done
 
-- Operating manual saved from the founder's Google Doc.
-- Folders, tracking files and local Git repository created (no remote).
-- Intake questions sent in chat.
+- **Audit & Research (`docs/01-discovery/`):** Completed `project-audit.md` identifying v1 single-game & monetization gaps; researched Matiks (`com.matiks.app`), Crossmath, Math Riddles, Number Sums, Nonogram.com, Elevate, Peak, Impulse, Lumosity, NYT Games, and Simon Tatham's Puzzles with 2026-11-30 sources; updated `audience.md`, `opportunity.md`, `business-model.md`, and `premortem.md`.
+- **Strategy, Specs & ADRs (`docs/02-strategy/`, `docs/03-product/`, `docs/04-design/`, `docs/05-tech/`, `docs/decisions/`):** Defined **MindForge** (`product-vision-and-strategy.md`, `PRD.md` v2.0, `game-design.md`, `ux.md`, `style-guide.md`, `architecture.md`, `backend-feasibility.md`, `test-strategy.md`, `delivery-plan.md`, `compliance-plan.md`, `ADR-004-platform-transformation.md`, `transformation-review.md`).
+- **Pure-Dart Multi-Game Engines (`packages/mathgrid_engine`):** Retained MathGrid uniqueness engine and added `ops_sprint_engine.dart`, `sequence_lab_engine.dart`, `echo_grid_engine.dart`, `challenge_codec.dart`, and Daily Triad schedule/share formatters. (`dart analyze`: 0 issues; `dart test`: **19/19 passed**, including 15,000 verified MathGrid puzzles).
+- **Flutter Platform Implementation (`lib/`, `test/`):** Built 3-tab `AppShell` (`Today`, `Games`, `Progress`), `GameRegistry`, `GameLauncher`, 4 playable game screens (`PuzzleScreen`, `OpsSprintScreen`, `SequenceLabScreen`, `EchoGridScreen`), `GameResultDialog`, `how_to_play_sheet.dart`, `v1 → v2` storage migration, XP/Ranks, 4-Skill Mastery, 12 Milestones, and `MF1-...` offline duels. (`flutter analyze`: 0 errors/0 warnings; `flutter test`: **16/16 passed**).
+- **Android Build (`build/app/outputs/flutter-apk/app-debug.apk`):** Built debug APK (`160M`, package `com.mathgriddaily.mathgrid_daily`, label `MindForge`, `minSdkVersion 24`, `targetSdkVersion 36`). Verified in `docs/06-build/qa-report.md`.
 
 ## Next
 
-Record the intake answers here, then write the Stage 1 Brief and begin Stage 1.
-
-## Open questions (recommended default in brackets)
-
-1. Monthly income target after 12 months? [USD 100; Stage 1 tests whether it is realistic]
-2. Weekly hours, and any exam blocks in the next 3 months? [12 hours, no blocks]
-3. Is 8 weeks to public release a hard date? [No, a target; quality and Play testing rules come first]
-4. Flutter experience, and willing to install Flutter and the Android SDK? [Beginner; yes]
-5. Android devices available for testing? [One phone, plus an emulator]
-6. Google Play developer account: existing, which type, created when? [None; personal account, created when Stage 1 is approved]
-7. Are you 18 or older, with a bank account and PAN for payouts and tax? [Yes]
-8. Can you recruit about 15 to 20 testers with Android phones? [Yes, classmates and friends]
-9. Maximum one-time spend, including the developer registration fee? [Registration fee only]
-10. Publishing name, public support email, and strengths such as design, video or an existing audience? [Decide name later; new dedicated email; no audience]
+1. **Install & test the debug APK on your Android phone:**
+   - Download `build/app/outputs/flutter-apk/app-debug.apk` and install on your Android device (or `adb install -r build/app/outputs/flutter-apk/app-debug.apk`).
+2. **Execute Founder Pre-Publish Human Actions** in `docs/07-launch/release-checklist.md` (Play Developer account `$25`, confirm `applicationId`, AdMob IDs + `app-ads.txt`, optional Firebase `google-services.json`, Privacy Policy email & HTTPS hosting, upload keystore + `key.properties`, Play Console declarations `13+`, 12+ testers for 14 days).
 
 ## Decisions made
 
-- Project folder is `math-puzzle-app` in the user's home directory.
+- Recorded in `docs/decisions/ADR-004-platform-transformation.md` (4-mode MindForge transformation, Daily Triad central habit loop, zero-server `MF1-...` async challenges, preserving `applicationId = com.mathgriddaily.mathgrid_daily`).
 
 ## Blockers
 
-- Intake answers.
-- Flutter, Dart and adb are not on PATH (Git and JDK 17 are). Not needed until Stage 3.
+- **Human Actions:** Play Console account registration (`$25`), AdMob/Firebase setup, Privacy Policy review & hosting, upload keystore creation, Play Store screenshots/feature graphic, and 14-day closed testing track.
+## GitHub sync
+
+- MindForge transformation changes are being prepared on a new feature branch from `main`; the founder authorized pushing this branch to GitHub.

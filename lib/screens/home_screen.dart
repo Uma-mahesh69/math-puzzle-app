@@ -146,6 +146,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               difficulty: ctrl.todayDifficulty,
               dailySolved: dailySolved,
               inProgress: inProgress,
+              isNewPlayer:
+                  p.completedDailyDates.isEmpty && p.totalPracticeSolved == 0,
               countdown: _formatCountdown(ctrl.timeUntilNextDaily),
             ),
             const SizedBox(height: 14),
@@ -208,6 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required Difficulty difficulty,
     required bool dailySolved,
     required bool inProgress,
+    required bool isNewPlayer,
     required String countdown,
   }) {
     final ctaLabel = dailySolved
@@ -264,6 +267,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               'Resets daily at 00:00 UTC · Available offline',
               style: TextStyle(fontSize: 13, color: colors.secondaryInk),
             ),
+            if (isNewPlayer &&
+                !dailySolved &&
+                !inProgress &&
+                difficulty == Difficulty.hard) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colors.hintFill,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Tip: Today is a 5×5 Hard grid. New to MathGrid? Try Easy Practice below to warm up first!',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colors.hintInk,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
